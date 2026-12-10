@@ -4,11 +4,16 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
 from .db import Invalid
+
+
+# Android's rule for package names; also what keeps file paths inside the store
+PACKAGE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$")
 
 
 class BadApk(Invalid):
@@ -78,8 +83,8 @@ def inspect_apk(path: Path) -> ApkInfo:
         raise BadApk(f"The APK couldn't be read: {str(e)[:200]}") from e
     package = a.get_package() or ""
     code = _int(a.get_androidversion_code(), -1)
-    if not package or code < 0:
-        raise BadApk("The APK's manifest has no package name or version code.")
+    if not PACKAGE_RE.match(package) or code < 0:
+        raise BadApk("The APK's manifest has no valid package name or version code.")
 
     certs: list[bytes] = []
     try:

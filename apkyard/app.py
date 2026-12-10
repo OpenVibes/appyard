@@ -11,7 +11,10 @@ from . import __version__
 from .auth import Auth
 from .config import Settings
 from .db import DB, ApkyardError
+from .links import LinkSigner
 from .routes_auth import router as auth_router
+from .routes_store import router as store_router
+from .store import Store
 
 WEB = Path(__file__).parent / "web"
 
@@ -26,7 +29,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.db = db
     app.state.auth = Auth(db, settings.registration, settings.session_days)
+    app.state.store = Store(db, settings.data, settings.max_apk_mb)
+    app.state.links = LinkSigner(db)
     app.include_router(auth_router)
+    app.include_router(store_router)
 
     @app.exception_handler(ApkyardError)
     async def _err(_: Request, e: ApkyardError) -> JSONResponse:

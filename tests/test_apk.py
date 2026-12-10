@@ -92,3 +92,11 @@ def test_gradient_background_and_inline_inset_foreground():
     assert _close(_px(png, (96, 96)), (250, 200, 20))           # the inset PNG in the middle
     top, bottom = _px(png, (4, 4)), _px(png, (4, 187))
     assert top[2] < 90 and bottom[0] > 170                       # dark at the top, light at the bottom
+
+
+def test_package_names_that_could_escape_the_store_are_refused(monkeypatch):
+    from androguard.core.apk import APK
+
+    monkeypatch.setattr(APK, "get_package", lambda self: "../../etc/passwd")
+    with pytest.raises(BadApk):
+        inspect_apk(FIXTURES / "alpha-1.apk")

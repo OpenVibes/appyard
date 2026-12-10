@@ -1,0 +1,217 @@
+"""Apps, versions, uploads, downloads, updates, activity and storage."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+
+from .db import Invalid, NotFound, TooLarge
+from .deps import current_user, require_admin
+from .store import Store
+
+router = APIRouter()
+API = "/api/v1"
+
+
+class ListingPatch(BaseModel):
+    label: str | None = None
+    summary: str | None = None
+    description: str | None = None
+    repo_url: str | None = None
+    site_url: str | None = None
+
+
+class AccessIn(BaseModel):
+    visibility: str
+    users: list[str] = []
+
+
+class VersionPatch(BaseModel):
+    notes: str | None = None
+    channel: str | None = None
+    yanked: bool | None = None
+
+
+def _store(request: Request) -> Store:
+    return request.app.state.store
+
+
+def save_upload(store: Store, f: Any) -> Any:
+    """Streams an upload into incoming/, stopping at the size limit."""
+    dst = store.new_incoming()
+    size = 0
+    try:
+        with open(dst, "wb") as out:
+            while chunk := f.read(1 << 20):
+                size += len(chunk)
+                if size > store.max_apk:
+                    raise TooLarge(f"The APK is larger than {store.max_apk // 1024 // 1024} MB.")
+                out.write(chunk)
+    except BaseException:
+        dst.unlink(missing_ok=True)
+        raise
+    return dst
+
+
+# ------------------------------------------------------------------ publishing
+
+@router.post(API + "/upload", status_code=201)
+def upload(request: Request, file: UploadFile = File(...), notes: str = Form(""), channel: str = Form("stable"),
+           force_signer: bool = Form(False), user: dict = Depends(require_admin)) -> dict:
+    store = _store(request)
+    path = save_upload(store, file.file)
+    via = "api" if request.state.token["kind"] == "key" else "web"
+    return store.ingest(path, user_id=user["id"], via=via, notes=notes, channel=channel, force_signer=force_signer)
+
+
+# ------------------------------------------------------------------ apps
+
+@router.get(API + "/apps")
+def apps(request: Request, user: dict = Depends(current_user)) -> list[dict]:
+    return _store(request).apps_for(user)
+
+
+@router.get(API + "/apps/{package}")
+def app_detail(package: str, request: Request, user: dict = Depends(current_user)) -> dict:
+    return _store(request).app_for(user, package)
+
+
+@router.patch(API + "/apps/{package}")
+def edit_app(package: str, body: ListingPatch, request: Request, user: dict = Depends(require_admin)) -> dict:
+    s = _store(request)
+    s.update_listing(package, **body.model_dump(exclude_none=True))
+    s.log("listing.edit", package, user_id=user["id"])
+    return s.app_for(user, package)
+
+
+@router.delete(API + "/apps/{package}")
+def delete_app(package: str, request: Request, user: dict = Depends(require_admin)) -> dict:
+    _store(request).delete_app(package, user_id=user["id"])
+    return {"ok": True}
+
+
+@router.put(API + "/apps/{package}/icon")
+def set_icon(package: str, request: Request, file: UploadFile = File(...), user: dict = Depends(require_admin)) -> dict:
+    data = file.file.read(5 * 1024 * 1024 + 1)
+    if len(data) > 5 * 1024 * 1024:
+        raise TooLarge("Keep icons under 5 MB.")
+    sha = _store(request).set_icon(package, data, file.filename or "")
+    _store(request).log("icon.set", package, user_id=user["id"])
+    return {"icon_sha": sha}
+
+
+@router.put(API + "/apps/{package}/access")
+def set_access(package: str, body: AccessIn, request: Request, user: dict = Depends(require_admin)) -> dict:
+    _store(request).set_access(package, body.visibility, body.users)
+    _store(request).log("access.set", package, body.visibility, user_id=user["id"])
+    return _store(request).app_for(user, package)
+
+
+@router.post(API + "/apps/{package}/shots", status_code=201)
+def add_shot(package: str, request: Request, file: UploadFile = File(...), _: dict = Depends(require_admin)) -> dict:
+    data = file.file.read(15 * 1024 * 1024 + 1)
+    if len(data) > 15 * 1024 * 1024:
+        raise TooLarge("Keep screenshots under 15 MB.")
+    return {"sha": _store(request).add_shot(package, data)}
+
+
+@router.delete(API + "/apps/{package}/shots/{sha}")
+def remove_shot(package: str, sha: str, request: Request, _: dict = Depends(require_admin)) -> dict:
+    _store(request).remove_shot(package, sha)
+    return {"ok": True}
+
+
+# ------------------------------------------------------------------ versions
+
+@router.get(API + "/apps/{package}/versions")
+def versions(package: str, request: Request, user: dict = Depends(current_user)) -> list[dict]:
+    return _store(request).versions(user, package)
+
+
+@router.patch(API + "/apps/{package}/versions/{code}")
+def edit_version(package: str, code: int, body: VersionPatch, request: Request,
+                 user: dict = Depends(require_admin)) -> dict:
+    s = _store(request)
+    s.version(user, package, code)
+    if body.notes is not None or body.channel is not None:
+        s.set_notes(package, code, body.notes, body.channel)
+    if body.yanked is not None:
+        s.yank(package, code, body.yanked, user_id=user["id"])
+    return s.version(user, package, code)
+
+
+@router.delete(API + "/apps/{package}/versions/{code}")
+def delete_version(package: str, code: int, request: Request, user: dict = Depends(require_admin)) -> dict:
+    return {"activity_id": _store(request).delete_version(package, code, user_id=user["id"])}
+
+
+@router.get(API + "/apps/{package}/versions/{code}/link")
+def version_link(package: str, code: int, request: Request, user: dict = Depends(current_user)) -> dict:
+    v = _store(request).version(user, package, code)
+    path, exp = request.app.state.links.path(user, package, code)
+    return {"url": path, "expires": exp, "size": v["size"], "sha256": v["sha256"]}
+
+
+@router.get("/dl/{token}/{name}", include_in_schema=False)
+def download(token: str, name: str, request: Request) -> FileResponse:
+    user, package, code = request.app.state.links.verify(token, name)
+    s = _store(request)
+    app, v = s.app_for(user, package), s.version(user, package, code)
+    path = s.apk_path(package, code)
+    if not path.exists():
+        raise NotFound("The file for this version is missing.")
+    label = "".join(c for c in app["label"] if c.isalnum() or c in "-_") or package
+    return FileResponse(path, media_type="application/vnd.android.package-archive",
+                        filename=f"{label}-{v['name']}.apk")
+
+
+# ------------------------------------------------------------------ pictures (content-addressed, so cacheable forever)
+
+@router.get(API + "/icons/{sha}.png", include_in_schema=False)
+def icon(sha: str, request: Request) -> FileResponse:
+    p = _store(request).icons_dir / f"{sha}.png"
+    if not sha.isalnum() or not p.exists():
+        raise NotFound("No such icon.")
+    return FileResponse(p, media_type="image/png", headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
+
+@router.get(API + "/shots/{package}/{sha}.jpg", include_in_schema=False)
+def shot(package: str, sha: str, request: Request) -> FileResponse:
+    base = _store(request).shots_dir
+    p = base / package / f"{sha}.jpg"
+    if not sha.isalnum() or base not in p.resolve().parents or not p.exists():
+        raise NotFound("No such screenshot.")
+    return FileResponse(p, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
+
+# ------------------------------------------------------------------ updates, activity, storage
+
+@router.get(API + "/updates")
+def updates(request: Request, installed: str = Query("", description="package:versionCode, comma separated"),
+            beta: bool = False, user: dict = Depends(current_user)) -> list[dict]:
+    have: dict[str, int] = {}
+    for part in filter(None, installed.split(",")):
+        pkg, _, code = part.strip().rpartition(":")
+        if not pkg or not code.lstrip("-").isdigit():
+            raise Invalid(f"installed should be package:versionCode pairs; {part!r} isn't.")
+        have[pkg] = int(code)
+    return _store(request).updates(user, have, beta)
+
+
+@router.get(API + "/activity")
+def activity(request: Request, limit: int = Query(100, ge=1, le=500), _: dict = Depends(require_admin)) -> list[dict]:
+    return _store(request).activity(limit)
+
+
+@router.post(API + "/activity/{activity_id}/undo")
+def undo(activity_id: str, request: Request, _: dict = Depends(require_admin)) -> dict:
+    _store(request).undo(activity_id)
+    return {"ok": True}
+
+
+@router.get(API + "/storage")
+def storage(request: Request, _: dict = Depends(require_admin)) -> dict:
+    return _store(request).storage()
