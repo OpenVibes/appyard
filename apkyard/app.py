@@ -67,7 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/api/v1/health")
     def health() -> dict:
-        return {"status": "ok", "version": __version__}
+        return {"status": "ok", "app": "apkyard", "version": __version__}
 
     @app.get("/", include_in_schema=False)
     def landing() -> FileResponse:

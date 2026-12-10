@@ -78,10 +78,10 @@ class LogicTest {
     }
 
     @Test fun serverAddressesAreTidied() {
-        assertEquals("http://box:8850", tidyServer(" box:8850/ "))
-        assertEquals("http://box:8850", tidyServer("http://box:8850/app/"))
+        assertEquals("http://box:8860", tidyServer(" box:8860/ "))
+        assertEquals("http://box:8860", tidyServer("http://box:8860/app/"))
         assertEquals("https://apps.example.com", tidyServer("https://apps.example.com"))
-        assertEquals("http://box:8850", tidyServer("box"))
+        assertEquals("http://box:8860", tidyServer("box"))
     }
 
     @Test fun sizesRoundLikeTheWebApp() {

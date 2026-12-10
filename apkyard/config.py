@@ -10,7 +10,7 @@ from pathlib import Path
 @dataclass(frozen=True)
 class Settings:
     data: Path = Path("/data")          # database, APKs, icons, secret key
-    port: int = 8850
+    port: int = 8860
     bind: str = "0.0.0.0"
     registration: str = "closed"        # "open" lets anyone with the address make an account
     max_apk_mb: int = 300               # largest APK accepted
@@ -22,7 +22,7 @@ class Settings:
         e = os.environ.get
         return cls(
             data=Path(e("APKYARD_DATA", "/data")),
-            port=int(e("APKYARD_PORT", "8850")),
+            port=int(e("APKYARD_PORT", "8860")),
             bind=e("APKYARD_BIND", "0.0.0.0"),
             registration=(e("APKYARD_REGISTRATION") or "closed").lower(),
             max_apk_mb=int(e("APKYARD_MAX_APK_MB", "300")),

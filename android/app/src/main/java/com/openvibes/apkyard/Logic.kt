@@ -93,13 +93,13 @@ fun pendingUpdates(apps: List<StoreApp>, installed: Map<String, Installed>, incl
 fun needsUninstall(app: StoreApp, version: Version, installed: Installed?): Boolean =
     installed != null && (version.code < installed.code || signedDifferently(app, installed))
 
-/** "box" → "http://box:8850"; a pasted /app/ path or slash is dropped. */
+/** "box" → "http://box:8860"; a pasted /app/ path or slash is dropped. */
 fun tidyServer(raw: String): String {
     var s = raw.trim().trimEnd('/')
     if (!s.contains("://")) s = "http://$s"
     val scheme = s.substringBefore("://")
     val host = s.substringAfter("://").substringBefore('/')
-    return "$scheme://" + if (scheme == "http" && !host.substringAfterLast(']').contains(':')) "$host:8850" else host
+    return "$scheme://" + if (scheme == "http" && !host.substringAfterLast(']').contains(':')) "$host:8860" else host
 }
 
 fun bytes(n: Long): String {

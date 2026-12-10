@@ -10,7 +10,7 @@ RUN pip install --no-cache-dir --no-deps . \
  && useradd --uid 1000 --create-home apkyard \
  && mkdir -p /data && chown apkyard /data
 USER apkyard
-EXPOSE 8850
+EXPOSE 8860
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s \
-  CMD python -c "import os,urllib.request;urllib.request.urlopen('http://127.0.0.1:%s/api/v1/health' % os.environ.get('APKYARD_PORT','8850'))"
+  CMD python -c "import os,urllib.request;urllib.request.urlopen('http://127.0.0.1:%s/api/v1/health' % os.environ.get('APKYARD_PORT','8860'))"
 CMD ["apkyard", "serve"]

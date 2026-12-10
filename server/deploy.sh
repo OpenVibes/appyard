@@ -11,4 +11,8 @@ ssh "$HOST" "cd ~/$DIR/server && docker compose build -q && {
   docker run --rm --network none --entrypoint python apkyard-api -m pytest -q -p no:cacheprovider /src/tests > /tmp/apkyard-tests.log 2>&1; rc=\$?
   tail -1 /tmp/apkyard-tests.log
   [ \$rc -eq 0 ] || { echo 'Tests failed, not restarting. See /tmp/apkyard-tests.log on the server.'; exit 1; }
-} && docker compose up -d && sleep 4 && curl -s http://127.0.0.1:\${APKYARD_PORT:-8850}/api/v1/health; echo"
+} && docker compose up -d 2>&1 | tail -1
+  for i in \$(seq 1 20); do
+    h=\$(curl -fsS -m 3 http://127.0.0.1:\${APKYARD_PORT:-8860}/api/v1/health 2>/dev/null); case \"\$h\" in *apkyard*) echo \"\$h\"; exit 0;; esac; sleep 2
+  done
+  echo \"Apkyard isn't answering on its port (got: \$h). Is another app using it? See: docker logs apkyard-api-1\"; exit 1"
