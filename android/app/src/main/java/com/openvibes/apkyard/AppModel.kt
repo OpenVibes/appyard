@@ -11,7 +11,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 enum class Tab { Store, Updates, Settings }
 
@@ -38,6 +40,9 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     var askPermission by mutableStateOf(false)
     var message by mutableStateOf<String?>(null)
     var updatingAll by mutableStateOf(false)
+    private val running = HashMap<String, Job>()
+
+    init { Installer.tidy(app) }
 
     var beta by mutableStateOf(session.beta)
         private set
@@ -127,44 +132,66 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
 
     fun install(a: StoreApp, v: Version) {
         if (a.pkg in work || !mayInstall()) return
+        if (v.minSdk > sdk) { message = "${a.label} ${v.name} needs Android ${androidName(v.minSdk)}."; return }
         val have = installed[a.pkg]
         if (have != null && needsUninstall(a, v, have)) {
             if (a.pkg == app.packageName) message = "Apkyard can't replace itself with an older version." else replace = Replace(a, v, have)
             return
         }
-        viewModelScope.launch { doInstall(a, v) }
+        start(a, v)
     }
 
-    private suspend fun doInstall(a: StoreApp, v: Version): Boolean {
-        val api = session.api() ?: return false
+    private fun start(a: StoreApp, v: Version, removeFirst: Boolean = false): Job =
+        viewModelScope.launch { doInstall(a, v, removeFirst) }.also { running[a.pkg] = it }
+
+    /** Downloads and checks the APK first; only then is an old copy removed, when it has to be. */
+    private suspend fun doInstall(a: StoreApp, v: Version, removeFirst: Boolean) {
+        val api = session.api() ?: return
         work[a.pkg] = Work("Starting", null)
+        var id: Int? = null
         try {
-            val link = api.link(a.pkg, v.code)
-            val r = Installer.install(app, a.pkg, link) { p -> work[a.pkg] = if (p >= 1f) Work("Installing", null) else Work("Downloading", p) }
-            rescan()
+            id = Installer.prepare(app, a.pkg, api.link(a.pkg, v.code)) { p -> work[a.pkg] = Work("Downloading", p) }
+            if (removeFirst) {
+                work[a.pkg] = Work("Removing", null)
+                val gone = Installer.uninstall(app, a.pkg)
+                rescan()
+                if (gone !is Outcome.Done) {
+                    if (gone is Outcome.Failed) message = "${a.label}: ${gone.why}"
+                    return
+                }
+            }
+            work[a.pkg] = Work("Installing", null)
+            val session = id
+            id = null  // Android owns it from here
+            val r = Installer.commit(app, a.pkg, session)
             if (r is Outcome.Failed) message = "${a.label}: ${r.why}"
-            return r is Outcome.Done
         } catch (e: ApiException) {
             failed(e)
-            return false
+        } catch (e: IOException) {
+            message = "${a.label}: ${e.message ?: "the download was cut off."}"
         } finally {
+            id?.let { Installer.abandon(app, it) }
+            rescan()
             work.remove(a.pkg)
+            running.remove(a.pkg)
         }
     }
 
     fun confirmReplace(r: Replace) {
         replace = null
-        viewModelScope.launch {
-            work[r.app.pkg] = Work("Removing", null)
-            val gone = Installer.uninstall(app, r.app.pkg)
-            rescan()
-            work.remove(r.app.pkg)
-            when (gone) {
-                is Outcome.Done -> doInstall(r.app, r.version)
-                is Outcome.Failed -> message = "${r.app.label}: ${gone.why}"
-                else -> Unit
-            }
-        }
+        if (r.app.pkg !in work) start(r.app, r.version, removeFirst = true)
+    }
+
+    /** Stops an install that's downloading or waiting. */
+    fun stop(pkg: String) {
+        Installer.cancel(app, pkg)
+        running[pkg]?.cancel()
+    }
+
+    /** The app is on screen again. */
+    fun resumed() {
+        rescan()
+        viewModelScope.launch { kotlinx.coroutines.delay(1500); Installer.settle(app) }
     }
 
     fun updateAll() {
@@ -172,7 +199,7 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         updatingAll = true
         viewModelScope.launch {
             // Apkyard goes last: updating it closes it.
-            for ((a, v) in updates.sortedBy { it.first.pkg == app.packageName }) if (a.pkg !in work) doInstall(a, v)
+            for ((a, v) in updates.sortedBy { it.first.pkg == app.packageName }) if (a.pkg !in work) start(a, v).join()
             updatingAll = false
         }
     }

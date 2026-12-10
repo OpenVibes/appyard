@@ -31,7 +31,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        model.rescan()
+        Installer.inFront(this)
+        model.resumed()
+    }
+
+    override fun onPause() {
+        Installer.inBack(this)
+        super.onPause()
     }
 
     private fun take(i: Intent) {

@@ -10,8 +10,8 @@ class LogicTest {
     private val keyA = "a".repeat(64)
     private val keyB = "b".repeat(64)
 
-    private fun version(code: Long, channel: String = "stable", minSdk: Int = 29) =
-        Version(code = code, name = "$code.0", minSdk = minSdk, size = 1000, sha256 = "", notes = "", channel = channel, state = "live", created = 0.0)
+    private fun version(code: Long, channel: String = "stable", minSdk: Int = 29, signer: String = keyA) =
+        Version(code = code, name = "$code.0", minSdk = minSdk, size = 1000, sha256 = "", notes = "", channel = channel, state = "live", created = 0.0, signer = signer)
 
     private fun app(stable: Long?, beta: Long? = null, minSdk: Int = 29, pkg: String = "com.example.alpha") = StoreApp(
         pkg = pkg, label = pkg, summary = "", description = "", iconSha = null, signer = keyA,
@@ -95,4 +95,19 @@ class LogicTest {
         assertEquals("See the notes", firstLine("See [the notes](https://example.com)"))
         assertEquals("", firstLine("  \n"))
     }
+
+    @Test fun theOfferedVersionsOwnKeyCounts() {
+        // Someone published version 3 with the wrong key, as a beta: people on the stable version aren't affected.
+        val a = app(2).copy(signer = keyB, latestBeta = version(3, "beta", signer = keyB))
+        assertEquals(Status.UpToDate, status(a, Installed(2, keyA)))
+        assertEquals(Status.SignedDifferently, status(a, Installed(2, keyA), beta = true))
+        assertEquals(false, needsUninstall(a, version(2), Installed(2, keyA)))
+        assertEquals(true, needsUninstall(a, version(3, signer = keyB), Installed(2, keyA)))
+    }
+
+    @Test fun neverOffersToReplaceWithSomethingThisPhoneCantRun() =
+        assertEquals(Status.NeedsAndroid(36), status(app(3, minSdk = 36), Installed(2, keyB), sdk = 35))
+
+    @Test fun readsTheKeyOfEachVersion() =
+        assertEquals(keyB, Version.of(JSONObject("""{"code":1,"signer":"$keyB"}""")).signer)
 }

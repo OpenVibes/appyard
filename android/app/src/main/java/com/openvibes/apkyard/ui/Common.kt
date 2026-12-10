@@ -7,6 +7,7 @@ import android.util.LruCache
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -171,16 +172,20 @@ fun Pill(text: String, primary: Boolean = true, enabled: Boolean = true, onClick
 ) { Text(text, fontWeight = FontWeight.SemiBold, maxLines = 1) }
 
 @Composable
-fun Working(w: Work) = Row(Modifier.padding(horizontal = 8.dp).animateContentSize(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+fun Working(w: Work, onStop: (() -> Unit)? = null) = Row(
+    Modifier.clip(RoundedCornerShape(99.dp)).then(if (onStop != null) Modifier.clickable(onClickLabel = "Cancel", onClick = onStop) else Modifier).padding(horizontal = 10.dp, vertical = 8.dp).animateContentSize(),
+    Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
+) {
     if (w.progress == null) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp)
     else CircularProgressIndicator({ w.progress }, Modifier.size(22.dp), strokeWidth = 2.5.dp, trackColor = C.line)
     Text(if (w.progress == null) w.label else "${(w.progress * 100).toInt()}%", color = C.dim, fontSize = 13.sp)
+    if (onStop != null) Text("✕", color = C.dim, fontSize = 13.sp)
 }
 
 /** The one button for an app: Install, Update, Open, or why there isn't one. */
 @Composable
 fun AppAction(m: AppModel, a: StoreApp) {
-    m.work[a.pkg]?.let { return Working(it) }
+    m.work[a.pkg]?.let { return Working(it) { m.stop(a.pkg) } }
     when (val s = m.status(a)) {
         Status.NotInstalled -> Pill("Install") { offered(a, m.beta)?.let { m.install(a, it) } }
         is Status.Update -> Pill("Update") { m.install(a, s.to) }

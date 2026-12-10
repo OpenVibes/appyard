@@ -1,5 +1,6 @@
 package com.openvibes.apkyard
 
+import android.app.Activity
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.ContentValues
@@ -30,10 +31,20 @@ sealed interface Outcome {
 /** Installs, removes and downloads APKs. Android asks the user to confirm when it needs to. */
 object Installer {
     private const val ACTION = "com.openvibes.apkyard.RESULT"
-    private val waiting = ConcurrentHashMap<String, CompletableDeferred<Outcome>>()
 
-    /** Streams the APK straight into an install session, checks its SHA-256 and waits for Android's answer. */
-    suspend fun install(context: Context, pkg: String, link: Link, onProgress: (Float) -> Unit): Outcome = withContext(Dispatchers.IO) {
+    private class Waiting(val answer: CompletableDeferred<Outcome>, val session: Int?)
+
+    private val waiting = ConcurrentHashMap<String, Waiting>()
+
+    /** Prompts Android wants shown; kept while the app is in the background, where it may not show them. */
+    private val prompts = ConcurrentHashMap<String, Intent>()
+    private var front: Activity? = null
+
+    /**
+     * Downloads the APK into an install session and checks its SHA-256. Nothing on the phone changes yet.
+     * Returns the session; throws IOException with a message for the user.
+     */
+    suspend fun prepare(context: Context, pkg: String, link: Link, onProgress: (Float) -> Unit): Int = withContext(Dispatchers.IO) {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(pkg)
@@ -43,31 +54,74 @@ object Installer {
         val id = try {
             installer.createSession(params)
         } catch (e: IOException) {
-            return@withContext Outcome.Failed("There isn't enough free space on this phone.")
+            throw IOException("There isn't enough free space on this phone.")
+        } catch (e: IllegalStateException) {
+            throw IOException("Android is busy with other installs. Try again in a minute.")
         }
+        var ready = false
         try {
-            val answer = expect("install:$pkg")
             installer.openSession(id).use { session ->
                 session.openWrite("base.apk", 0, if (link.size > 0) link.size else -1).use { out ->
                     fetch(link, out, onProgress)
                     session.fsync(out)
                 }
-                session.commit(sender(context, "install:$pkg", id))
             }
-            answer.await()
-        } catch (e: IOException) {
-            runCatching { installer.abandonSession(id) }
-            Outcome.Failed(e.message ?: "The download was cut off.")
+            ready = true
+            id
         } catch (e: SecurityException) {
-            runCatching { installer.abandonSession(id) }
-            Outcome.Failed("Android didn't allow the install.")
+            throw IOException("Android didn't allow the install.")
+        } finally {
+            if (!ready) abandon(context, id)
         }
     }
 
+    /** Installs what [prepare] downloaded and waits for Android's answer. */
+    suspend fun commit(context: Context, pkg: String, id: Int): Outcome {
+        val answer = expect("install:$pkg", id)
+        try {
+            withContext(Dispatchers.IO) { context.packageManager.packageInstaller.openSession(id).use { it.commit(sender(context, "install:$pkg", id)) } }
+        } catch (e: Exception) {
+            waiting.remove("install:$pkg")
+            abandon(context, id)
+            return Outcome.Failed("Android didn't allow the install.")
+        }
+        return answer.await()
+    }
+
     suspend fun uninstall(context: Context, pkg: String): Outcome {
-        val answer = expect("uninstall:$pkg")
+        val answer = expect("uninstall:$pkg", null)
         context.packageManager.packageInstaller.uninstall(pkg, sender(context, "uninstall:$pkg", pkg.hashCode()))
         return answer.await()
+    }
+
+    fun abandon(context: Context, id: Int) { runCatching { context.packageManager.packageInstaller.abandonSession(id) } }
+
+    /** Gives up on whatever is waiting for this app. */
+    fun cancel(context: Context, pkg: String) {
+        for (key in listOf("install:$pkg", "uninstall:$pkg")) {
+            prompts.remove(key)
+            waiting.remove(key)?.let { w -> w.session?.let { abandon(context, it) }; w.answer.complete(Outcome.Cancelled) }
+        }
+    }
+
+    /** Sessions left behind when the app was closed half-way. */
+    fun tidy(context: Context) = context.packageManager.packageInstaller.mySessions.forEach { s ->
+        if (waiting.values.none { it.session == s.sessionId }) abandon(context, s.sessionId)
+    }
+
+    fun inFront(activity: Activity) {
+        front = activity
+        for (key in prompts.keys.toList()) prompts.remove(key)?.let { runCatching { activity.startActivity(it) } }
+    }
+
+    fun inBack(activity: Activity) { if (front === activity) front = null }
+
+    /** Installs whose session is gone without an answer have been cancelled. */
+    fun settle(context: Context) {
+        for ((key, w) in waiting) {
+            val id = w.session ?: continue
+            if (context.packageManager.packageInstaller.getSessionInfo(id) == null && waiting.remove(key, w)) w.answer.complete(Outcome.Cancelled)
+        }
     }
 
     /** Saves the APK in the phone's Downloads folder. */
@@ -117,9 +171,10 @@ object Installer {
         }
     }
 
-    private fun expect(key: String): CompletableDeferred<Outcome> {
-        waiting.remove(key)?.complete(Outcome.Cancelled)
-        return CompletableDeferred<Outcome>().also { waiting[key] = it }
+    private fun expect(key: String, session: Int?): CompletableDeferred<Outcome> {
+        val answer = CompletableDeferred<Outcome>()
+        waiting.put(key, Waiting(answer, session))?.answer?.complete(Outcome.Cancelled)
+        return answer
     }
 
     private fun sender(context: Context, key: String, code: Int): IntentSender {
@@ -134,11 +189,15 @@ object Installer {
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             @Suppress("DEPRECATION")
             val confirm: Intent? = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java) else intent.getParcelableExtra(Intent.EXTRA_INTENT)
-            if (confirm != null) context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            if (confirm != null && waiting.containsKey(key)) {
+                val screen = front
+                if (screen != null) screen.startActivity(confirm) else prompts[key] = confirm
+            }
             return
         }
         val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
-        waiting.remove(key)?.complete(
+        prompts.remove(key)
+        waiting.remove(key)?.answer?.complete(
             when (status) {
                 PackageInstaller.STATUS_SUCCESS -> Outcome.Done
                 PackageInstaller.STATUS_FAILURE_ABORTED -> Outcome.Cancelled

@@ -60,19 +60,25 @@ class Api(val server: String, private val token: String?) {
     private suspend fun arr(path: String) =
         call("GET", path) as? JSONArray ?: throw ApiException(0, "That address answers, but it isn't an Apkyard server.")
 
-    /** Returns the session token and the account's name. */
+    /** Another server's JSON isn't a crash, just the wrong address. */
+    private inline fun <T> read(f: () -> T): T = try {
+        f()
+    } catch (e: JSONException) {
+        throw ApiException(0, "That address answers, but it isn't an Apkyard server.")
+    }
+
+    /** Returns the session token and the account's email. */
     suspend fun login(email: String, password: String, device: String): Pair<String, String> {
         val r = obj("POST", "/auth/login", JSONObject().put("email", email).put("password", password).put("device", device))
-        val user = r.getJSONObject("user")
-        return r.getString("token") to user.getString("email")
+        return read { r.getString("token") to r.getJSONObject("user").getString("email") }
     }
 
     suspend fun logout() { obj("POST", "/auth/logout", JSONObject()) }
-    suspend fun apps(): List<StoreApp> = StoreApp.list(arr("/apps"))
-    suspend fun versions(pkg: String): List<Version> = Version.list(arr("/apps/$pkg/versions"))
+    suspend fun apps(): List<StoreApp> { val a = arr("/apps"); return read { StoreApp.list(a) } }
+    suspend fun versions(pkg: String): List<Version> { val a = arr("/apps/$pkg/versions"); return read { Version.list(a) } }
     suspend fun link(pkg: String, code: Long): Link {
         val r = obj("GET", "/apps/$pkg/versions/$code/link")
-        return Link(server + r.getString("url"), r.getLong("size"), r.getString("sha256"))
+        return read { Link(server + r.getString("url"), r.getLong("size"), r.getString("sha256")) }
     }
 
     fun icon(sha: String) = "$server/api/v1/icons/$sha.png"

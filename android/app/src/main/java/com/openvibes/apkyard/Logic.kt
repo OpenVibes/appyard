@@ -13,12 +13,14 @@ data class Version(
     val channel: String,
     val state: String,
     val created: Double,
+    /** SHA-256 of the key this version is signed with. */
+    val signer: String = "",
 ) {
     companion object {
         fun of(j: JSONObject) = Version(
             code = j.getLong("code"), name = j.optString("name"), minSdk = j.optInt("min_sdk"), size = j.optLong("size"),
             sha256 = j.optString("sha256"), notes = j.optString("notes"), channel = j.optString("channel", "stable"),
-            state = j.optString("state", "live"), created = j.optDouble("created", 0.0),
+            state = j.optString("state", "live"), created = j.optDouble("created", 0.0), signer = j.optString("signer"),
         )
 
         fun list(a: JSONArray) = (0 until a.length()).map { of(a.getJSONObject(it)) }
@@ -73,12 +75,15 @@ sealed interface Status {
 fun offered(app: StoreApp, includeBeta: Boolean): Version? =
     listOfNotNull(app.latest, app.latestBeta.takeIf { includeBeta }).maxByOrNull { it.code }
 
-fun signedDifferently(app: StoreApp, installed: Installed?) =
-    installed?.signer != null && app.signer.isNotEmpty() && installed.signer != app.signer
+/** The copy on this phone has another key than [version] (or than the app's newest version, without one). */
+fun signedDifferently(app: StoreApp, installed: Installed?, version: Version? = null): Boolean {
+    val key = version?.signer.orEmpty().ifEmpty { app.signer }
+    return installed?.signer != null && key.isNotEmpty() && installed.signer != key
+}
 
 fun statusOf(app: StoreApp, installed: Installed?, includeBeta: Boolean, sdk: Int): Status {
     val v = offered(app, includeBeta)
-    if (signedDifferently(app, installed)) return Status.SignedDifferently
+    if (signedDifferently(app, installed, v)) return if (v != null && v.minSdk > sdk) Status.NeedsAndroid(v.minSdk) else Status.SignedDifferently
     if (v == null) return if (installed == null) Status.NotOffered else Status.UpToDate
     if (installed != null && installed.code > v.code) return Status.Newer
     if (installed?.code == v.code) return Status.UpToDate
@@ -91,7 +96,7 @@ fun pendingUpdates(apps: List<StoreApp>, installed: Map<String, Installed>, incl
 
 /** Android won't put an older version, or one signed with another key, over an installed app. */
 fun needsUninstall(app: StoreApp, version: Version, installed: Installed?): Boolean =
-    installed != null && (version.code < installed.code || signedDifferently(app, installed))
+    installed != null && (version.code < installed.code || signedDifferently(app, installed, version))
 
 /** "box" → "http://box:8860"; a pasted /app/ path or slash is dropped. */
 fun tidyServer(raw: String): String {

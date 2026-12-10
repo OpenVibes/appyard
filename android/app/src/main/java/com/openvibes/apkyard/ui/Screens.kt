@@ -247,7 +247,7 @@ private fun AppScreen(m: AppModel, a: StoreApp) {
                 }
             }
             item { AppAction(m, a) }
-            if (signedDifferently(a, have)) item {
+            if (m.status(a) == Status.SignedDifferently) item {
                 Text("The copy on this phone is signed with another key, so Android can't update it. You can replace it with the store's version.", color = C.beta, fontSize = 14.sp)
             }
             if (a.shots.isNotEmpty()) item {
@@ -264,7 +264,7 @@ private fun AppScreen(m: AppModel, a: StoreApp) {
 
 @Composable
 private fun VersionCard(m: AppModel, a: StoreApp, v: Version) {
-    val here = m.installed[a.pkg]?.code == v.code && !signedDifferently(a, m.installed[a.pkg])
+    val here = m.installed[a.pkg]?.code == v.code && !signedDifferently(a, m.installed[a.pkg], v)
     val tooNew = v.minSdk > m.sdk
     Column(Modifier.fillMaxWidth().border(1.dp, C.line, RoundedCornerShape(14.dp)).background(C.panel, RoundedCornerShape(14.dp)).padding(16.dp), Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
@@ -343,7 +343,7 @@ private fun Dialogs(m: AppModel) {
         dismissButton = { TextButton({ m.askPermission = false }) { Text("Not now", color = C.dim) } },
     )
     m.replace?.let { r ->
-        val why = if (signedDifferently(r.app, r.installed)) "The copy on this phone is signed with another key" else "Version ${r.version.name} is older than the one on this phone"
+        val why = if (signedDifferently(r.app, r.installed, r.version)) "The copy on this phone is signed with another key" else "Version ${r.version.name} is older than the one on this phone"
         AlertDialog(
             { m.replace = null }, containerColor = C.panel2,
             title = { Text("Remove ${r.app.label} first?") },
