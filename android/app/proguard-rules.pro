@@ -1,1 +1,1 @@
-# Apkyard uses org.json and plain classes; nothing is reflected.
+# AppYard uses org.json and plain classes; nothing is reflected.

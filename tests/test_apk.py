@@ -6,8 +6,8 @@ import shutil
 import pytest
 from PIL import Image
 
-from apkyard import icons
-from apkyard.apk import BadApk, inspect_apk
+from appyard import icons
+from appyard.apk import BadApk, inspect_apk
 
 from .conftest import FIXTURES
 

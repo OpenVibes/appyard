@@ -21,11 +21,11 @@ class Settings:
     def from_env(cls) -> "Settings":
         e = os.environ.get
         return cls(
-            data=Path(e("APKYARD_DATA", "/data")),
-            port=int(e("APKYARD_PORT", "8860")),
-            bind=e("APKYARD_BIND", "0.0.0.0"),
-            registration=(e("APKYARD_REGISTRATION") or "closed").lower(),
-            max_apk_mb=int(e("APKYARD_MAX_APK_MB", "300")),
-            public_url=(e("APKYARD_PUBLIC_URL") or "").rstrip("/") or None,
-            session_days=int(e("APKYARD_SESSION_DAYS", "30")),
+            data=Path(e("APPYARD_DATA", "/data")),
+            port=int(e("APPYARD_PORT", "8860")),
+            bind=e("APPYARD_BIND", "0.0.0.0"),
+            registration=(e("APPYARD_REGISTRATION") or "closed").lower(),
+            max_apk_mb=int(e("APPYARD_MAX_APK_MB", "300")),
+            public_url=(e("APPYARD_PUBLIC_URL") or "").rstrip("/") or None,
+            session_days=int(e("APPYARD_SESSION_DAYS", "30")),
         )

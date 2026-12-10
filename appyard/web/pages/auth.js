@@ -15,12 +15,12 @@ const pass = (ac, hint) => field("Password", h("input", { name: "password", type
 const name = () => field("Name", h("input", { name: "name", autocomplete: "name" }));
 const enter = async (r) => { state.me = r.user; go("#/"); await render(); };
 
-export const signIn = (open) => card("Apkyard", "Every app you build, one tap away.", [email(), pass("current-password")], "Sign in",
+export const signIn = (open) => card("AppYard", "Every app you build, one tap away.", [email(), pass("current-password")], "Sign in",
   async (v) => enter(await api.post("/auth/login", { ...v, device: "Browser" })),
   open ? h("button", { class: "link", type: "button", onclick: (e) => e.target.closest(".gate").replaceWith(join()) }, "Make an account") : null);
 const join = () => card("Make an account", "This server lets anyone who can reach it join.", [name(), email(), pass("new-password", "At least 8 characters.")], "Make the account",
   async (v) => enter(await api.post("/auth/register", v)));
-export const firstRun = () => card("Welcome to Apkyard", "Make the first account. It owns this store: it publishes apps and invites people.",
+export const firstRun = () => card("Welcome to AppYard", "Make the first account. It owns this store: it publishes apps and invites people.",
   [name(), email(), pass("new-password", "At least 8 characters.")], "Make the owner account", async (v) => enter(await api.post("/auth/register", v)));
 export const invite = (token) => card("You're invited", "Set a password to join this app store.", [name(), email(), pass("new-password", "At least 8 characters.")], "Join",
   async (v) => enter(await api.post("/invites/use", { ...v, token })));

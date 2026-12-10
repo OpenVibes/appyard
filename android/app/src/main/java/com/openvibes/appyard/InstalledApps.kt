@@ -1,4 +1,4 @@
-package com.openvibes.apkyard
+package com.openvibes.appyard
 
 import android.content.Context
 import android.content.pm.PackageManager

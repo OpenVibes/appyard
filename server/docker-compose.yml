@@ -1,13 +1,13 @@
-# Apkyard server. Settings go in server/.env (copy .env.example).
-name: apkyard
+# AppYard server. Settings go in server/.env (copy .env.example).
+name: appyard
 services:
   api:
     build:
       context: ..
       dockerfile: server/Dockerfile
-    image: apkyard-api
+    image: appyard-api
     restart: unless-stopped
-    # Listens on APKYARD_BIND:APKYARD_PORT (0.0.0.0:8860 by default). Keep it on a private network
+    # Listens on APPYARD_BIND:APPYARD_PORT (0.0.0.0:8860 by default). Keep it on a private network
     # such as Tailscale or WireGuard: firewall the port from the internet and the LAN.
     network_mode: host
     env_file:

@@ -1,4 +1,4 @@
-from apkyard.cli import main as cli_main
+from appyard.cli import main as cli_main
 
 from .helpers import OWNER, auth, owner, register
 
@@ -79,7 +79,7 @@ def test_password_change_voids_other_sessions_and_links(client):
 
 def test_create_key_cli(client, settings, capsys, monkeypatch):
     register(client)
-    monkeypatch.setenv("APKYARD_DATA", str(settings.data))
+    monkeypatch.setenv("APPYARD_DATA", str(settings.data))
     assert cli_main(["create-key", "--email", OWNER[0], "--name", "mac"]) == 0
     key = capsys.readouterr().out.strip().splitlines()[-1]
     assert key.startswith("ayk_")

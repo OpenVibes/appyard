@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Apkyard"
+rootProject.name = "AppYard"
 include(":app")

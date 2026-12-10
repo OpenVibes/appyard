@@ -1,4 +1,4 @@
-package com.openvibes.apkyard
+package com.openvibes.appyard
 
 import android.app.Activity
 import android.app.PendingIntent
@@ -30,7 +30,7 @@ sealed interface Outcome {
 
 /** Installs, removes and downloads APKs. Android asks the user to confirm when it needs to. */
 object Installer {
-    private const val ACTION = "com.openvibes.apkyard.RESULT"
+    private const val ACTION = "com.openvibes.appyard.RESULT"
 
     private class Waiting(val answer: CompletableDeferred<Outcome>, val session: Int?)
 

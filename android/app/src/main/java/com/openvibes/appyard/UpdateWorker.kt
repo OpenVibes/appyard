@@ -1,4 +1,4 @@
-package com.openvibes.apkyard
+package com.openvibes.appyard
 
 import android.Manifest
 import android.app.NotificationChannel

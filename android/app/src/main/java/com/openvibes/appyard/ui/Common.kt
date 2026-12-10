@@ -1,4 +1,4 @@
-package com.openvibes.apkyard.ui
+package com.openvibes.appyard.ui
 
 import android.content.Context
 import android.graphics.BitmapFactory
@@ -45,12 +45,12 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.openvibes.apkyard.AppModel
-import com.openvibes.apkyard.Status
-import com.openvibes.apkyard.StoreApp
-import com.openvibes.apkyard.Work
-import com.openvibes.apkyard.androidName
-import com.openvibes.apkyard.offered
+import com.openvibes.appyard.AppModel
+import com.openvibes.appyard.Status
+import com.openvibes.appyard.StoreApp
+import com.openvibes.appyard.Work
+import com.openvibes.appyard.androidName
+import com.openvibes.appyard.offered
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -74,7 +74,7 @@ object C {
 }
 
 @Composable
-fun ApkyardTheme(content: @Composable () -> Unit) {
+fun AppYardTheme(content: @Composable () -> Unit) {
     val scheme = darkColorScheme(
         primary = C.accent, onPrimary = Color.White, secondary = C.accent, onSecondary = Color.White,
         background = C.bg, onBackground = C.text, surface = C.bg, onSurface = C.text,

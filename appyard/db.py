@@ -116,7 +116,7 @@ CREATE INDEX IF NOT EXISTS activity_at ON activity(at);
 """
 
 
-class ApkyardError(Exception):
+class AppYardError(Exception):
     status = 400
     code = "bad_request"
 
@@ -126,35 +126,35 @@ class ApkyardError(Exception):
         self.extra = extra
 
 
-class Invalid(ApkyardError):
+class Invalid(AppYardError):
     status, code = 400, "invalid"
 
 
-class Unauthorized(ApkyardError):
+class Unauthorized(AppYardError):
     status, code = 401, "unauthorized"
 
 
-class Forbidden(ApkyardError):
+class Forbidden(AppYardError):
     status, code = 403, "forbidden"
 
 
-class NotFound(ApkyardError):
+class NotFound(AppYardError):
     status, code = 404, "not_found"
 
 
-class Conflict(ApkyardError):
+class Conflict(AppYardError):
     status, code = 409, "conflict"
 
 
-class Gone(ApkyardError):
+class Gone(AppYardError):
     status, code = 410, "gone"
 
 
-class TooLarge(ApkyardError):
+class TooLarge(AppYardError):
     status, code = 413, "too_large"
 
 
-class TooMany(ApkyardError):
+class TooMany(AppYardError):
     status, code = 429, "too_many_attempts"
 
 

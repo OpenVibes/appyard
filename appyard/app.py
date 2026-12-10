@@ -14,7 +14,7 @@ from starlette.routing import Route
 from . import __version__
 from .auth import Auth
 from .config import Settings
-from .db import DB, ApkyardError
+from .db import DB, AppYardError
 from .guard import Guard
 from .links import LinkSigner
 from .mcp_tools import create_mcp
@@ -30,7 +30,7 @@ WEB = Path(__file__).parent / "web"
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
     settings.data.mkdir(parents=True, exist_ok=True)
-    db = DB(settings.data / "apkyard.sqlite")
+    db = DB(settings.data / "appyard.sqlite")
 
     @asynccontextmanager
     async def lifespan(a: FastAPI) -> AsyncIterator[None]:
@@ -39,7 +39,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         async with a.state.mcp.session_manager.run():
             yield
 
-    app = FastAPI(title="Apkyard", version=__version__, docs_url="/api/docs", redoc_url=None,
+    app = FastAPI(title="AppYard", version=__version__, docs_url="/api/docs", redoc_url=None,
                   openapi_url="/api/openapi.json", lifespan=lifespan)
     app.state.settings = settings
     app.state.db = db
@@ -53,8 +53,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     for path in ("/mcp", "/mcp/"):
         app.router.routes.append(Route(path, endpoint=mcp_asgi, methods=["GET", "POST", "DELETE"], include_in_schema=False))
 
-    @app.exception_handler(ApkyardError)
-    async def _err(_: Request, e: ApkyardError) -> JSONResponse:
+    @app.exception_handler(AppYardError)
+    async def _err(_: Request, e: AppYardError) -> JSONResponse:
         return JSONResponse({"error": {"code": e.code, "message": e.message, **e.extra}}, status_code=e.status)
 
     app.add_middleware(Guard, fastapi_app=app)
@@ -72,7 +72,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/api/v1/health")
     def health() -> dict:
-        return {"status": "ok", "app": "apkyard", "version": __version__}
+        return {"status": "ok", "app": "appyard", "version": __version__}
 
     @app.get("/", include_in_schema=False)
     def landing() -> FileResponse:

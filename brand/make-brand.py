@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Apkyard's mark: a yard of app tiles, the magenta one with an arrow dropping into it, on near-black.
+"""AppYard's mark: a yard of app tiles, the magenta one with an arrow dropping into it, on near-black.
 Flat, readable at 16 px. One set of shapes (a 100x100 tile) drives every output:
 
-  brand/apkyard-icon.svg, brand/apkyard-icon-1024.png   the tile (README, site, web app icon)
-  apkyard/web/icon.svg                                  the web app's favicon
+  brand/appyard-icon.svg, brand/appyard-icon-1024.png   the tile (README, site, web app icon)
+  appyard/web/icon.svg                                  the web app's favicon
   android/app/src/main/res/drawable/ic_launcher_*.xml   adaptive icon (when the Android project exists)
 
 Needs resvg-py:  python3 brand/make-brand.py
@@ -83,10 +83,10 @@ def android() -> bool:
 
 if __name__ == "__main__":
     svg = tile_svg()
-    write(os.path.join(ROOT, "brand/apkyard-icon.svg"), svg)
-    write(os.path.join(ROOT, "apkyard/web/icon.svg"), svg)
+    write(os.path.join(ROOT, "brand/appyard-icon.svg"), svg)
+    write(os.path.join(ROOT, "appyard/web/icon.svg"), svg)
     import resvg_py
 
-    with open(os.path.join(ROOT, "brand/apkyard-icon-1024.png"), "wb") as f:
+    with open(os.path.join(ROOT, "brand/appyard-icon-1024.png"), "wb") as f:
         f.write(bytes(resvg_py.svg_to_bytes(svg_string=svg, width=1024, height=1024)))
-    print("wrote brand/, apkyard/web/icon.svg" + (", Android launcher drawables" if android() else ""))
+    print("wrote brand/, appyard/web/icon.svg" + (", Android launcher drawables" if android() else ""))

@@ -442,6 +442,6 @@ class Store:
                 for a in self.db.q("SELECT package, label FROM apps ORDER BY label COLLATE NOCASE")]
         usage = shutil.disk_usage(self.data)
         return {"apks": size(self.apks_dir), "icons": size(self.icons_dir), "shots": size(self.shots_dir),
-                "trash": size(self.trash_dir), "database": (self.data / "apkyard.sqlite").stat().st_size
-                if (self.data / "apkyard.sqlite").exists() else 0,
+                "trash": size(self.trash_dir), "database": (self.data / "appyard.sqlite").stat().st_size
+                if (self.data / "appyard.sqlite").exists() else 0,
                 "apps": apps, "disk": {"total": usage.total, "free": usage.free}}

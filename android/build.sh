@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build the Apkyard Android app on the Mac.
+# Build the AppYard Android app on the Mac.
 #   ./build.sh test      unit tests
 #   ./build.sh debug     debug APK (test hooks on, any server address allowed)
 #   ./build.sh release   tests + signed release APK in dist/ (default)
@@ -22,9 +22,9 @@ case "${1:-release}" in
     "$GRADLE" testDebugUnitTest assembleRelease
     ver=$(sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
     mkdir -p dist
-    cp app/build/outputs/apk/release/app-release.apk "dist/Apkyard-$ver.apk"
-    "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "dist/Apkyard-$ver.apk" | grep -E "SHA-256|DN" | head -3
-    ls -la "dist/Apkyard-$ver.apk"
+    cp app/build/outputs/apk/release/app-release.apk "dist/AppYard-$ver.apk"
+    "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "dist/AppYard-$ver.apk" | grep -E "SHA-256|DN" | head -3
+    ls -la "dist/AppYard-$ver.apk"
     ;;
   *) echo "usage: $0 [test|debug|release]" >&2; exit 2 ;;
 esac

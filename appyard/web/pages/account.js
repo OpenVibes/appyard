@@ -23,7 +23,7 @@ function newKey() {
   const scope = h("select", {}, h("option", { value: "full" }, "Full: can publish"), h("option", { value: "read" }, "Read only"));
   dialog("New API key", h("div", { class: "stack" }, field("Name", name), field("What it can do", scope)), [{ label: "Cancel" }, { label: "Make the key", primary: true, run: async () => {
     const k = await api.post("/keys", { name: name.value || "API key", scope: scope.value });
-    const cmd = `claude mcp add --scope user --transport http apkyard ${location.origin}/mcp --header "Authorization: Bearer ${k.token}"`;
+    const cmd = `claude mcp add --scope user --transport http appyard ${location.origin}/mcp --header "Authorization: Bearer ${k.token}"`;
     dialog("Your new key", h("div", { class: "stack" }, h("p", {}, "Copy it now: it's only shown once."), h("code", { class: "block" }, k.token), h("button", { type: "button", class: "btn small", onclick: () => copy(k.token) }, "Copy the key"),
       h("p", {}, "To connect Claude Code, run:"), h("code", { class: "block" }, cmd)), [{ label: "Done" }, { label: "Copy the command", primary: true, run: async () => { await copy(cmd); return false; } }]);
     render();

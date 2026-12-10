@@ -5,8 +5,8 @@ import hashlib
 import pytest
 from fastapi.testclient import TestClient
 
-from apkyard.app import create_app
-from apkyard.config import Settings
+from appyard.app import create_app
+from appyard.config import Settings
 
 from .conftest import FIXTURES
 from .helpers import OWNER, auth, owner

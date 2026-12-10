@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from apkyard.app import create_app
-from apkyard.config import Settings
+from appyard.app import create_app
+from appyard.config import Settings
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

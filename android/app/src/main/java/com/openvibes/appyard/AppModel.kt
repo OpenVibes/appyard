@@ -1,4 +1,4 @@
-package com.openvibes.apkyard
+package com.openvibes.appyard
 
 import android.app.Application
 import android.content.Intent
@@ -135,7 +135,7 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         if (v.minSdk > sdk) { message = "${a.label} ${v.name} needs Android ${androidName(v.minSdk)}."; return }
         val have = installed[a.pkg]
         if (have != null && needsUninstall(a, v, have)) {
-            if (a.pkg == app.packageName) message = "Apkyard can't replace itself with an older version." else replace = Replace(a, v, have)
+            if (a.pkg == app.packageName) message = "AppYard can't replace itself with an older version." else replace = Replace(a, v, have)
             return
         }
         start(a, v)
@@ -198,7 +198,7 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         if (updatingAll || !mayInstall()) return
         updatingAll = true
         viewModelScope.launch {
-            // Apkyard goes last: updating it closes it.
+            // AppYard goes last: updating it closes it.
             for ((a, v) in updates.sortedBy { it.first.pkg == app.packageName }) if (a.pkg !in work) start(a, v).join()
             updatingAll = false
         }

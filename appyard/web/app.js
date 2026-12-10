@@ -26,7 +26,7 @@ function topBar() {
   const at = location.hash || "#/";
   const link = (href, text) => h("a", { href, "aria-current": (href === "#/" ? /^#\/(app\/.*)?$/.test(at) : at === href) ? "page" : undefined }, text);
   $("#top").replaceChildren(h("div", { class: "bar" },
-    h("a", { class: "brand", href: "#/", "aria-label": "Apkyard" }, h("img", { src: "icon.svg", alt: "", width: 26, height: 26 }), h("span", {}, "Apkyard")),
+    h("a", { class: "brand", href: "#/", "aria-label": "AppYard" }, h("img", { src: "icon.svg", alt: "", width: 26, height: 26 }), h("span", {}, "AppYard")),
     h("nav", { "aria-label": "Main" }, link("#/", "Apps"),
       admin() ? [link("#/upload", "Upload"), link("#/activity", "Activity"), link("#/admin", "Admin")] : null),
     h("button", { class: "jump", onclick: palette }, "Jump to ", h("kbd", {}, "⌘K")),

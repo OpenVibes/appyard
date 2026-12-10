@@ -17,11 +17,11 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from . import uploads
-from .db import ApkyardError
+from .db import AppYardError
 from .deps import is_admin
 from .store import Store
 
-INSTRUCTIONS = """Apkyard is the user's own app store for their Android apps, running on their server.
+INSTRUCTIONS = """AppYard is the user's own app store for their Android apps, running on their server.
 
 To publish a build:
 1. `start_upload(filename, size)` returns an upload_id and a curl command. Run that command on the computer that
@@ -35,7 +35,7 @@ versionCode and build again. An APK signed with another key is refused too; don'
 asked for it, because phones would have to uninstall the app to install it.
 """
 
-_caller: contextvars.ContextVar[tuple[dict, dict, str] | None] = contextvars.ContextVar("apkyard_mcp", default=None)
+_caller: contextvars.ContextVar[tuple[dict, dict, str] | None] = contextvars.ContextVar("appyard_mcp", default=None)
 
 
 class McpAuth:
@@ -76,7 +76,7 @@ def _ver(v: dict[str, Any]) -> str:
 
 
 def create_mcp(fastapi_app: FastAPI) -> tuple[FastMCP, ASGIApp]:
-    mcp = FastMCP(name="Apkyard", instructions=INSTRUCTIONS, stateless_http=True, streamable_http_path="/",
+    mcp = FastMCP(name="AppYard", instructions=INSTRUCTIONS, stateless_http=True, streamable_http_path="/",
                   transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False))
 
     def store() -> Store:
@@ -102,7 +102,7 @@ def create_mcp(fastapi_app: FastAPI) -> tuple[FastMCP, ASGIApp]:
         """Store work is blocking (files, SQLite), so it runs in a thread. Errors reach the agent as messages."""
         try:
             return await anyio.to_thread.run_sync(lambda: fn(*a, **kw))
-        except ApkyardError as e:
+        except AppYardError as e:
             raise ToolError(e.message) from e
 
     def published(v: dict[str, Any]) -> str:

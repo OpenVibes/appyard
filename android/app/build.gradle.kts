@@ -14,12 +14,12 @@ val keyProps = Properties().apply {
 }
 
 android {
-    namespace = "com.openvibes.apkyard"
+    namespace = "com.openvibes.appyard"
     compileSdk = 35
     buildToolsVersion = "35.0.0"
 
     defaultConfig {
-        applicationId = "com.openvibes.apkyard"
+        applicationId = "com.openvibes.appyard"
         minSdk = 29
         targetSdk = 35
         versionCode = 1

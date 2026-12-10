@@ -1,4 +1,4 @@
-package com.openvibes.apkyard
+package com.openvibes.appyard
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
@@ -12,7 +12,7 @@ import javax.crypto.spec.GCMParameterSpec
 
 /** The server, the sign-in (encrypted with a key that never leaves Android's Keystore) and the settings. */
 class Session(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("apkyard", Context.MODE_PRIVATE)
+    private val prefs = context.applicationContext.getSharedPreferences("appyard", Context.MODE_PRIVATE)
 
     var server: String
         get() = prefs.getString("server", "").orEmpty()
@@ -78,6 +78,6 @@ class Session(context: Context) {
     }
 
     private companion object {
-        const val ALIAS = "apkyard-session"
+        const val ALIAS = "appyard-session"
     }
 }

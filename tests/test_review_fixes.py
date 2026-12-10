@@ -10,9 +10,9 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from apkyard import uploads
-from apkyard.apk import BadApk, inspect_apk
-from apkyard.db import Conflict, Invalid
+from appyard import uploads
+from appyard.apk import BadApk, inspect_apk
+from appyard.db import Conflict, Invalid
 
 from .conftest import FIXTURES
 from .helpers import auth, owner

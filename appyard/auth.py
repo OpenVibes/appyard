@@ -1,7 +1,7 @@
 """Accounts, passwords, sessions, API keys, invites and the sign-in log.
 
 Adapted from Surflex. The first account becomes the owner; after that, people join with an invite link
-made by an admin (or freely, if APKYARD_REGISTRATION=open). Sessions (`ays_…`) are what the web app and
+made by an admin (or freely, if APPYARD_REGISTRATION=open). Sessions (`ays_…`) are what the web app and
 the phone get when you sign in; they expire after 30 days without use. API keys (`ayk_…`) are for agents
 and scripts and last until deleted; a "read" key can only read. Passwords are hashed with scrypt;
 tokens are stored as SHA-256 hashes, never in the clear.
@@ -63,7 +63,7 @@ def check_password_rules(password: str, email: str = "") -> None:
         raise Invalid("That password is too long.")
     if email and password.lower() == email.lower():
         raise Invalid("Don't use your email address as the password.")
-    if password.lower() in {"password", "12345678", "123456789", "qwertyui", "apkyard1", "iloveyou", "11111111"}:
+    if password.lower() in {"password", "12345678", "123456789", "qwertyui", "appyard1", "iloveyou", "11111111"}:
         raise Invalid("That password is too easy to guess.")
 
 

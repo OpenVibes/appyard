@@ -14,7 +14,7 @@ trap 'rm -rf "$T"' EXIT
 
 for k in A B; do
   keytool -genkeypair -keystore "$T/$k.jks" -alias test -keyalg RSA -keysize 2048 -validity 10000 \
-    -storepass testpass -keypass testpass -dname "CN=Apkyard test key $k" >/dev/null 2>&1
+    -storepass testpass -keypass testpass -dname "CN=AppYard test key $k" >/dev/null 2>&1
 done
 
 # app <package> <label> <icon: vector|png> <code> <name> <key> <out>

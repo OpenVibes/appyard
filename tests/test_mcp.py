@@ -9,9 +9,9 @@ from httpx import ASGITransport
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
-from apkyard.app import create_app
-from apkyard.db import Invalid
-from apkyard.uploads import check_public_https
+from appyard.app import create_app
+from appyard.db import Invalid
+from appyard.uploads import check_public_https
 
 from .conftest import FIXTURES
 from .helpers import auth, owner
@@ -109,7 +109,7 @@ def test_mcp_needs_a_key(client):
 def test_mcp_publish_round_trip(settings):
     async def run(s, http):
         init = await s.initialize()
-        assert init.serverInfo.name == "Apkyard"
+        assert init.serverInfo.name == "AppYard"
         assert "start_upload" in (init.instructions or "")
         tools = {t.name for t in (await s.list_tools()).tools}
         assert {"list_apps", "get_app", "list_versions", "start_upload", "finish_upload", "publish_from_url",

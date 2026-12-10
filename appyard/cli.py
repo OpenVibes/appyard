@@ -1,4 +1,4 @@
-"""`apkyard serve` and admin commands (run inside the container with `docker exec`)."""
+"""`appyard serve` and admin commands (run inside the container with `docker exec`)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import sys
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="apkyard", description="Apkyard server and admin commands")
+    p = argparse.ArgumentParser(prog="appyard", description="AppYard server and admin commands")
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("serve", help="run the server")
     s.add_argument("--host")
@@ -33,7 +33,7 @@ def main(argv: list[str] | None = None) -> int:
     from .db import DB
 
     st = Settings.from_env()
-    auth = Auth(DB(st.data / "apkyard.sqlite"))
+    auth = Auth(DB(st.data / "appyard.sqlite"))
     user = auth.find_user(a.email)
     if not user:
         print(f"No account with the email {a.email}.", file=sys.stderr)

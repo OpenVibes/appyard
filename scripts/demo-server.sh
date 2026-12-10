@@ -1,5 +1,5 @@
 #!/bin/bash
-# A throwaway Apkyard on http://127.0.0.1:8851 with made-up apps, for screenshots and for trying the
+# A throwaway AppYard on http://127.0.0.1:8851 with made-up apps, for screenshots and for trying the
 # phone app in an emulator (http://10.0.2.2:8851). Everything lives in a temp folder and goes when it stops.
 # Sign in as demo@example.com with the password it prints. Usage: PYTHON=path/to/python scripts/demo-server.sh
 set -euo pipefail
@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 PY="${PYTHON:-python3}" PORT="${PORT:-8851}" BASE="http://127.0.0.1:${PORT:-8851}"
 D="$(mktemp -d)"; trap 'kill $SRV 2>/dev/null; rm -rf "$D"' EXIT
 PASS="${DEMO_PASSWORD:-demo-$RANDOM-$RANDOM}"
-APKYARD_DATA="$D" "$PY" -m apkyard.cli serve --host 127.0.0.1 --port "$PORT" >"$D/log" 2>&1 & SRV=$!
+APPYARD_DATA="$D" "$PY" -m appyard.cli serve --host 127.0.0.1 --port "$PORT" >"$D/log" 2>&1 & SRV=$!
 for _ in $(seq 1 50); do curl -fs "$BASE/api/v1/health" >/dev/null 2>&1 && break; sleep .2; done
 json() { "$PY" -c "import sys,json;print(json.load(sys.stdin)['$1'])"; }
 TOK=$(curl -fsS "$BASE/api/v1/auth/register" -H 'Content-Type: application/json' -d "{\"email\":\"demo@example.com\",\"password\":\"$PASS\",\"name\":\"Sam\"}" | json token)

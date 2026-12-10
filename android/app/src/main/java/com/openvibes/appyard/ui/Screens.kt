@@ -1,4 +1,4 @@
-package com.openvibes.apkyard.ui
+package com.openvibes.appyard.ui
 
 import android.Manifest
 import android.os.Build
@@ -83,18 +83,18 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.openvibes.apkyard.AppModel
-import com.openvibes.apkyard.BuildConfig
-import com.openvibes.apkyard.Notices
-import com.openvibes.apkyard.R
-import com.openvibes.apkyard.Status
-import com.openvibes.apkyard.StoreApp
-import com.openvibes.apkyard.Tab
-import com.openvibes.apkyard.Version
-import com.openvibes.apkyard.androidName
-import com.openvibes.apkyard.bytes
-import com.openvibes.apkyard.offered
-import com.openvibes.apkyard.signedDifferently
+import com.openvibes.appyard.AppModel
+import com.openvibes.appyard.BuildConfig
+import com.openvibes.appyard.Notices
+import com.openvibes.appyard.R
+import com.openvibes.appyard.Status
+import com.openvibes.appyard.StoreApp
+import com.openvibes.appyard.Tab
+import com.openvibes.appyard.Version
+import com.openvibes.appyard.androidName
+import com.openvibes.appyard.bytes
+import com.openvibes.appyard.offered
+import com.openvibes.appyard.signedDifferently
 
 @Composable
 fun Root(m: AppModel) {
@@ -155,7 +155,7 @@ private fun SignIn(m: AppModel) {
     ) {
         Column(Modifier.widthIn(max = 420.dp).fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
             Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(84.dp).clip(RoundedCornerShape(20.dp)).background(C.panel))
-            Text("Apkyard", style = MaterialTheme.typography.headlineMedium)
+            Text("AppYard", style = MaterialTheme.typography.headlineMedium)
             Text("Every app you build, one tap away.", color = C.dim)
             OutlinedTextField(server, { server = it }, Modifier.fillMaxWidth(), label = { Text("Server") }, placeholder = { Text("http://my-server:8860") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next))
             OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth(), label = { Text("Email") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next))
@@ -294,7 +294,7 @@ private fun SettingsScreen(m: AppModel) {
     val context = LocalContext.current
     var notify by remember { mutableStateOf(m.session.notify) }
     var interval by remember { mutableIntStateOf(m.session.interval) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (!ok) m.message = "Notifications are off for Apkyard in Android's settings." }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (!ok) m.message = "Notifications are off for AppYard in Android's settings." }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(18.dp)) {
         Text("Settings", style = MaterialTheme.typography.headlineMedium)
         Toggle("New version notifications", "Tells you when an app you have gets a new version.", notify) {
@@ -316,7 +316,7 @@ private fun SettingsScreen(m: AppModel) {
             Text(m.session.server, color = C.dim, fontSize = 14.sp)
         }
         Pill("Sign out", primary = false) { m.signOut() }
-        Text("Apkyard ${BuildConfig.VERSION_NAME}. Every app you build, one tap away.", color = C.dim, fontSize = 13.sp)
+        Text("AppYard ${BuildConfig.VERSION_NAME}. Every app you build, one tap away.", color = C.dim, fontSize = 13.sp)
         Spacer(Modifier.height(8.dp))
     }
 }
@@ -337,7 +337,7 @@ private fun Dialogs(m: AppModel) {
     val context = LocalContext.current
     if (m.askPermission) AlertDialog(
         { m.askPermission = false }, containerColor = C.panel2,
-        title = { Text("Let Apkyard install apps") },
+        title = { Text("Let AppYard install apps") },
         text = { Text("Android needs your OK once. On the next screen, turn on “Allow from this source”, then come back.") },
         confirmButton = { TextButton({ m.askPermission = false; context.startActivity(m.permissionSettings()) }) { Text("Open settings") } },
         dismissButton = { TextButton({ m.askPermission = false }) { Text("Not now", color = C.dim) } },

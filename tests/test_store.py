@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from apkyard.apk import BadApk
-from apkyard.auth import Auth
-from apkyard.db import DB, Conflict, NotFound
-from apkyard.store import Store
+from appyard.apk import BadApk
+from appyard.auth import Auth
+from appyard.db import DB, Conflict, NotFound
+from appyard.store import Store
 
 from .conftest import FIXTURES
 
@@ -18,7 +18,7 @@ ALPHA, BETA = "com.example.alpha", "com.example.beta"
 
 @pytest.fixture
 def store(tmp_path: Path) -> Store:
-    db = DB(tmp_path / "apkyard.sqlite")
+    db = DB(tmp_path / "appyard.sqlite")
     return Store(db, tmp_path, max_apk_mb=300)
 
 
@@ -168,7 +168,7 @@ def test_storage_adds_up(store, people):
 
 
 def test_publishing_an_older_version_keeps_the_newer_icon(store, people):
-    from apkyard.icons import letter_tile
+    from appyard.icons import letter_tile
 
     owner, _ = people
     put(store, "alpha-2.apk")

@@ -16,10 +16,10 @@
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
-        android:label="Apkyard"
+        android:label="AppYard"
         android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Apkyard">
+        android:theme="@style/Theme.AppYard">
 
         <activity
             android:name=".MainActivity"

@@ -1,4 +1,4 @@
-package com.openvibes.apkyard
+package com.openvibes.appyard
 
 import android.content.Intent
 import android.os.Bundle
@@ -7,8 +7,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import com.openvibes.apkyard.ui.ApkyardTheme
-import com.openvibes.apkyard.ui.Root
+import com.openvibes.appyard.ui.AppYardTheme
+import com.openvibes.appyard.ui.Root
 
 class MainActivity : ComponentActivity() {
     private val model: AppModel by viewModels()
@@ -21,7 +21,7 @@ class MainActivity : ComponentActivity() {
             if (model.apps == null) model.refresh()
         }
         take(intent)
-        setContent { ApkyardTheme { Root(model) } }
+        setContent { AppYardTheme { Root(model) } }
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -1,4 +1,4 @@
-package com.openvibes.apkyard
+package com.openvibes.appyard
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -46,7 +46,7 @@ class Api(val server: String, private val token: String?) {
         } catch (e: ApiException) {
             throw e
         } catch (e: JSONException) {
-            throw ApiException(0, "That address answers, but it isn't an Apkyard server.")
+            throw ApiException(0, "That address answers, but it isn't an AppYard server.")
         } catch (e: Exception) {
             throw ApiException(0, "Can't reach the server. Is this phone on the same private network?")
         } finally {
@@ -55,16 +55,16 @@ class Api(val server: String, private val token: String?) {
     }
 
     private suspend fun obj(method: String, path: String, body: JSONObject? = null) =
-        call(method, path, body) as? JSONObject ?: throw ApiException(0, "That address answers, but it isn't an Apkyard server.")
+        call(method, path, body) as? JSONObject ?: throw ApiException(0, "That address answers, but it isn't an AppYard server.")
 
     private suspend fun arr(path: String) =
-        call("GET", path) as? JSONArray ?: throw ApiException(0, "That address answers, but it isn't an Apkyard server.")
+        call("GET", path) as? JSONArray ?: throw ApiException(0, "That address answers, but it isn't an AppYard server.")
 
     /** Another server's JSON isn't a crash, just the wrong address. */
     private inline fun <T> read(f: () -> T): T = try {
         f()
     } catch (e: JSONException) {
-        throw ApiException(0, "That address answers, but it isn't an Apkyard server.")
+        throw ApiException(0, "That address answers, but it isn't an AppYard server.")
     }
 
     /** Returns the session token and the account's email. */
