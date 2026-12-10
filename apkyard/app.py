@@ -8,8 +8,10 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 
 from . import __version__
+from .auth import Auth
 from .config import Settings
 from .db import DB, ApkyardError
+from .routes_auth import router as auth_router
 
 WEB = Path(__file__).parent / "web"
 
@@ -23,6 +25,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                   openapi_url="/api/openapi.json")
     app.state.settings = settings
     app.state.db = db
+    app.state.auth = Auth(db, settings.registration, settings.session_days)
+    app.include_router(auth_router)
 
     @app.exception_handler(ApkyardError)
     async def _err(_: Request, e: ApkyardError) -> JSONResponse:
