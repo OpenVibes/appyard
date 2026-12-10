@@ -1,0 +1,233 @@
+"""SQLite storage: one file, WAL mode, a connection per thread."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+import threading
+import time
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any, Iterator
+
+SCHEMA_VERSION = 1
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
+
+CREATE TABLE IF NOT EXISTS users(
+  id TEXT PRIMARY KEY,
+  email TEXT UNIQUE NOT NULL,
+  name TEXT NOT NULL DEFAULT '',
+  password TEXT,
+  role TEXT NOT NULL DEFAULT 'member',          -- owner | admin | member
+  disabled INTEGER NOT NULL DEFAULT 0,
+  link_epoch INTEGER NOT NULL DEFAULT 0,        -- bumping it voids every signed download link
+  created REAL, last_login REAL
+);
+
+CREATE TABLE IF NOT EXISTS tokens(
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,                           -- session | key
+  name TEXT NOT NULL DEFAULT '',
+  prefix TEXT NOT NULL,
+  hash TEXT UNIQUE NOT NULL,
+  scope TEXT NOT NULL DEFAULT 'full',           -- full | read
+  created REAL, last_used REAL, expires REAL, ip TEXT
+);
+CREATE INDEX IF NOT EXISTS tokens_user ON tokens(user_id);
+
+CREATE TABLE IF NOT EXISTS invites(
+  id TEXT PRIMARY KEY,
+  hash TEXT UNIQUE NOT NULL,
+  kind TEXT NOT NULL,                           -- invite | reset
+  email TEXT, role TEXT, user_id TEXT, created_by TEXT,
+  created REAL, expires REAL, used REAL
+);
+
+CREATE TABLE IF NOT EXISTS audit(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at REAL NOT NULL, user_id TEXT, action TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '', ip TEXT
+);
+
+CREATE TABLE IF NOT EXISTS apps(
+  package TEXT PRIMARY KEY,
+  label TEXT NOT NULL,
+  summary TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
+  icon_sha TEXT,
+  signer TEXT NOT NULL,
+  visibility TEXT NOT NULL DEFAULT 'everyone',  -- everyone | admins | chosen
+  repo_url TEXT NOT NULL DEFAULT '',
+  site_url TEXT NOT NULL DEFAULT '',
+  created REAL, updated REAL
+);
+
+CREATE TABLE IF NOT EXISTS app_access(
+  package TEXT NOT NULL REFERENCES apps(package) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  PRIMARY KEY(package, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS versions(
+  id TEXT PRIMARY KEY,
+  package TEXT NOT NULL REFERENCES apps(package) ON DELETE CASCADE,
+  code INTEGER NOT NULL,
+  name TEXT NOT NULL DEFAULT '',
+  min_sdk INTEGER, target_sdk INTEGER,
+  size INTEGER NOT NULL,
+  sha256 TEXT NOT NULL,
+  signer TEXT NOT NULL,
+  notes TEXT NOT NULL DEFAULT '',
+  channel TEXT NOT NULL DEFAULT 'stable',       -- stable | beta
+  state TEXT NOT NULL DEFAULT 'live',           -- live | yanked | deleted
+  by_user TEXT, via TEXT NOT NULL DEFAULT 'web',
+  created REAL,
+  UNIQUE(package, code)
+);
+
+CREATE TABLE IF NOT EXISTS shots(
+  package TEXT NOT NULL REFERENCES apps(package) ON DELETE CASCADE,
+  n INTEGER NOT NULL,
+  sha TEXT NOT NULL,
+  PRIMARY KEY(package, n)
+);
+
+CREATE TABLE IF NOT EXISTS uploads(
+  id TEXT PRIMARY KEY,
+  user_id TEXT,
+  filename TEXT NOT NULL DEFAULT '',
+  size INTEGER,
+  sig TEXT NOT NULL,
+  expires REAL NOT NULL,
+  state TEXT NOT NULL DEFAULT 'open',           -- open | received | done
+  version_id TEXT
+);
+
+CREATE TABLE IF NOT EXISTS activity(
+  id TEXT PRIMARY KEY,
+  at REAL NOT NULL,
+  user_id TEXT, via TEXT NOT NULL DEFAULT 'web',
+  action TEXT NOT NULL, target TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '',
+  undo TEXT, undone REAL
+);
+CREATE INDEX IF NOT EXISTS activity_at ON activity(at);
+"""
+
+
+class ApkyardError(Exception):
+    status = 400
+    code = "bad_request"
+
+    def __init__(self, message: str = "", **extra: Any):
+        super().__init__(message)
+        self.message = message
+        self.extra = extra
+
+
+class Invalid(ApkyardError):
+    status, code = 400, "invalid"
+
+
+class Unauthorized(ApkyardError):
+    status, code = 401, "unauthorized"
+
+
+class Forbidden(ApkyardError):
+    status, code = 403, "forbidden"
+
+
+class NotFound(ApkyardError):
+    status, code = 404, "not_found"
+
+
+class Conflict(ApkyardError):
+    status, code = 409, "conflict"
+
+
+class Gone(ApkyardError):
+    status, code = 410, "gone"
+
+
+class TooLarge(ApkyardError):
+    status, code = 413, "too_large"
+
+
+class TooMany(ApkyardError):
+    status, code = 429, "too_many_attempts"
+
+
+def now() -> float:
+    return time.time()
+
+
+def jload(v: Any, default: Any = None) -> Any:
+    if v is None or v == "":
+        return default
+    try:
+        return json.loads(v)
+    except (TypeError, ValueError):
+        return default
+
+
+def jdump(v: Any) -> str:
+    return json.dumps(v, ensure_ascii=False, separators=(",", ":"))
+
+
+class DB:
+    def __init__(self, path: Path | str):
+        self.path = str(path)
+        self._local = threading.local()
+        c = sqlite3.connect(self.path, timeout=30)
+        c.execute("PRAGMA journal_mode=WAL")
+        c.executescript(SCHEMA)
+        c.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('schema', ?)", (str(SCHEMA_VERSION),))
+        c.commit()
+        c.close()
+
+    def conn(self) -> sqlite3.Connection:
+        c = getattr(self._local, "c", None)
+        if c is None:
+            c = sqlite3.connect(self.path, timeout=30, isolation_level=None, check_same_thread=False)
+            c.row_factory = sqlite3.Row
+            c.execute("PRAGMA foreign_keys=ON")
+            c.execute("PRAGMA synchronous=NORMAL")
+            c.execute("PRAGMA busy_timeout=30000")
+            self._local.c = c
+        return c
+
+    def q(self, sql: str, args: tuple | list | dict = ()) -> list[dict[str, Any]]:
+        return [dict(r) for r in self.conn().execute(sql, args).fetchall()]
+
+    def one(self, sql: str, args: tuple | list | dict = ()) -> dict[str, Any] | None:
+        r = self.conn().execute(sql, args).fetchone()
+        return dict(r) if r else None
+
+    def val(self, sql: str, args: tuple | list | dict = (), default: Any = None) -> Any:
+        r = self.conn().execute(sql, args).fetchone()
+        return r[0] if r and r[0] is not None else default
+
+    def x(self, sql: str, args: tuple | list | dict = ()) -> sqlite3.Cursor:
+        return self.conn().execute(sql, args)
+
+    @contextmanager
+    def tx(self) -> Iterator[sqlite3.Connection]:
+        c = self.conn()
+        if c.in_transaction:
+            yield c
+            return
+        c.execute("BEGIN IMMEDIATE")
+        try:
+            yield c
+            c.execute("COMMIT")
+        except BaseException:
+            c.execute("ROLLBACK")
+            raise
+
+    def get_meta(self, key: str, default: str | None = None) -> str | None:
+        return self.val("SELECT value FROM meta WHERE key=?", (key,), default)
+
+    def set_meta(self, key: str, value: str) -> None:
+        self.x("INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+               (key, value))

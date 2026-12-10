@@ -1,0 +1,19 @@
+# Apkyard server. Settings go in server/.env (copy .env.example).
+name: apkyard
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    image: apkyard-api
+    restart: unless-stopped
+    # Listens on APKYARD_BIND:APKYARD_PORT (0.0.0.0:8850 by default). Keep it on a private network
+    # such as Tailscale or WireGuard: firewall the port from the internet and the LAN.
+    network_mode: host
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - data:/data            # database, every APK version, icons, screenshots
+volumes:
+  data:
