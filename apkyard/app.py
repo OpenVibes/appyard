@@ -2,19 +2,24 @@
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import AsyncIterator
 
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
+from starlette.routing import Route
 
 from . import __version__
 from .auth import Auth
 from .config import Settings
 from .db import DB, ApkyardError
 from .links import LinkSigner
+from .mcp_tools import create_mcp
 from .routes_auth import router as auth_router
 from .routes_store import router as store_router
 from .store import Store
+from .uploads import router as uploads_router
 
 WEB = Path(__file__).parent / "web"
 
@@ -24,8 +29,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings.data.mkdir(parents=True, exist_ok=True)
     db = DB(settings.data / "apkyard.sqlite")
 
+    @asynccontextmanager
+    async def lifespan(a: FastAPI) -> AsyncIterator[None]:
+        a.state.store.purge_trash()
+        async with a.state.mcp.session_manager.run():
+            yield
+
     app = FastAPI(title="Apkyard", version=__version__, docs_url="/api/docs", redoc_url=None,
-                  openapi_url="/api/openapi.json")
+                  openapi_url="/api/openapi.json", lifespan=lifespan)
     app.state.settings = settings
     app.state.db = db
     app.state.auth = Auth(db, settings.registration, settings.session_days)
@@ -33,6 +44,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.links = LinkSigner(db)
     app.include_router(auth_router)
     app.include_router(store_router)
+    app.include_router(uploads_router)
+    app.state.mcp, mcp_asgi = create_mcp(app)
+    for path in ("/mcp", "/mcp/"):
+        app.router.routes.append(Route(path, endpoint=mcp_asgi, methods=["GET", "POST", "DELETE"], include_in_schema=False))
 
     @app.exception_handler(ApkyardError)
     async def _err(_: Request, e: ApkyardError) -> JSONResponse:
