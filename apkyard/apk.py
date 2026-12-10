@@ -6,6 +6,7 @@ import hashlib
 import logging
 import re
 import zipfile
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -68,10 +69,13 @@ def inspect_apk(path: Path) -> ApkInfo:
             names = set(z.namelist())
             if "AndroidManifest.xml" not in names:
                 raise BadApk("This zip file has no AndroidManifest.xml, so it isn't an APK.")
+            for part, cap in (("AndroidManifest.xml", 5_000_000), ("resources.arsc", 80_000_000)):
+                if part in names and z.getinfo(part).file_size > cap:
+                    raise BadApk(f"The APK's {part} is unreasonably large.")
             bad = z.testzip()
             if bad:
                 raise BadApk(f"The APK is damaged ({bad} doesn't check out). Upload it again.")
-    except zipfile.BadZipFile as e:
+    except (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, NotImplementedError, OSError) as e:
         raise BadApk("The APK is damaged. Was the upload cut short?") from e
 
     _quiet()

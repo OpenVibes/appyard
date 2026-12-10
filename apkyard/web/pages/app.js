@@ -87,7 +87,7 @@ async function edit(a) {
     field("Name", f.label), field("Summary", f.summary), field("Description", desc),
     h("div", { class: "two" }, field("Source code link", f.repo_url), field("Website link", f.site_url)),
     field("Who can see it", vis), who, field("Icon", icon, "PNG, JPEG, WebP or SVG. A new version's own icon replaces it."), field("Add screenshots", shots, "Up to 8."), have,
-    h("button", { type: "button", class: "link bad", onclick: () => { dlg.close(); confirmBox(`Remove ${a.label} from the store?`, "Every version goes with it. Phones keep the app they have.", "Remove the app", async () => { await api.del("/apps/" + a.package); go("#/"); }); } }, "Remove this app from the store")),
+    h("button", { type: "button", class: "link bad", onclick: () => { dlg.close(); confirmBox(`Remove ${a.label} from the store?`, "Every version goes with it. Phones keep the app they have. You can undo this in Activity for 30 days.", "Remove the app", async () => { await api.del("/apps/" + a.package); go("#/"); }); } }, "Remove this app from the store")),
   [{ label: "Cancel" }, { label: "Save", primary: true, run: async () => {
     const base = "/apps/" + a.package;
     await api.patch(base, { ...Object.fromEntries(Object.entries(f).map(([k, x]) => [k, x.value])), description: desc.value });

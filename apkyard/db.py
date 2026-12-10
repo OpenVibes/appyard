@@ -81,7 +81,7 @@ CREATE TABLE IF NOT EXISTS versions(
   signer TEXT NOT NULL,
   notes TEXT NOT NULL DEFAULT '',
   channel TEXT NOT NULL DEFAULT 'stable',       -- stable | beta
-  state TEXT NOT NULL DEFAULT 'live',           -- live | yanked | deleted
+  state TEXT NOT NULL DEFAULT 'live',           -- live | yanked
   by_user TEXT, via TEXT NOT NULL DEFAULT 'web',
   created REAL,
   UNIQUE(package, code)
@@ -101,7 +101,7 @@ CREATE TABLE IF NOT EXISTS uploads(
   size INTEGER,
   sig TEXT NOT NULL,
   expires REAL NOT NULL,
-  state TEXT NOT NULL DEFAULT 'open',           -- open | received | done
+  state TEXT NOT NULL DEFAULT 'open',           -- open | receiving | received | publishing | done
   version_id TEXT
 );
 

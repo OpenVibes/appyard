@@ -15,11 +15,13 @@ from . import __version__
 from .auth import Auth
 from .config import Settings
 from .db import DB, ApkyardError
+from .guard import Guard
 from .links import LinkSigner
 from .mcp_tools import create_mcp
 from .routes_auth import router as auth_router
 from .routes_store import router as store_router
 from .store import Store
+from .uploads import recover as recover_uploads
 from .uploads import router as uploads_router
 
 WEB = Path(__file__).parent / "web"
@@ -33,6 +35,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(a: FastAPI) -> AsyncIterator[None]:
         a.state.store.purge_trash()
+        recover_uploads(a.state.store)
         async with a.state.mcp.session_manager.run():
             yield
 
@@ -53,6 +56,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.exception_handler(ApkyardError)
     async def _err(_: Request, e: ApkyardError) -> JSONResponse:
         return JSONResponse({"error": {"code": e.code, "message": e.message, **e.extra}}, status_code=e.status)
+
+    app.add_middleware(Guard, fastapi_app=app)
 
     @app.middleware("http")
     async def _headers(request: Request, call_next):  # type: ignore[no-untyped-def]

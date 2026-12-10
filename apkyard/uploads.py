@@ -5,6 +5,7 @@ from __future__ import annotations
 import hmac
 import ipaddress
 import secrets
+import shlex
 import socket
 import time
 from pathlib import Path
@@ -15,9 +16,10 @@ import httpx
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
-from .db import Gone, Invalid, NotFound, TooLarge
+from .apk import BadApk
+from .db import Conflict, Gone, Invalid, NotFound, TooLarge
 from .deps import is_admin, require_admin
-from .store import Store
+from .store import CHANNELS, Store
 
 router = APIRouter()
 TTL = 15 * 60
@@ -46,8 +48,9 @@ def start(store: Store, user: dict[str, Any], filename: str, size: int | None, b
     store.db.x("INSERT INTO uploads(id, user_id, filename, size, sig, expires) VALUES(?,?,?,?,?,?)",
                (uid, user["id"], filename[:200], size, sig, exp))
     url = f"{base.rstrip('/')}/up/{uid}/{sig}"
-    safe = "".join(c for c in filename if c.isalnum() or c in "._-/ ") or "app.apk"
-    return {"id": uid, "url": url, "expires": exp, "curl": f"curl -fT '{safe}' '{url}'"}
+    name = "".join(c for c in filename if c.isprintable()) or "app.apk"
+    shown = "~/" + shlex.quote(name[2:]) if name.startswith("~/") and len(name) > 2 else shlex.quote(name)
+    return {"id": uid, "url": url, "expires": exp, "curl": f"curl -fT {shown} {shlex.quote(url)}"}
 
 
 def purge(store: Store) -> None:
@@ -67,9 +70,15 @@ def finish(store: Store, user: dict[str, Any], upload_id: str, *, via: str, note
         if not v:
             raise Gone("That version has been removed since.")
         return {**store._version_out(v), "existing": True}
+    if channel not in CHANNELS:
+        raise Invalid("channel must be stable or beta.")
     path = _path(store, upload_id)
+    if row["state"] == "publishing":
+        raise Conflict("That upload is being published right now. Try again in a moment.")
     if row["state"] != "received" or not path.exists():
         raise Invalid("The file hasn't arrived yet. Send it with the curl command first.")
+    if not store.db.x("UPDATE uploads SET state='publishing' WHERE id=? AND state='received'", (upload_id,)).rowcount:
+        raise Conflict("That upload is being published right now. Try again in a moment.")
     try:
         v = store.ingest(path, user_id=user["id"], via=via, notes=notes, channel=channel, force_signer=force_signer)
     except Exception:
@@ -77,6 +86,14 @@ def finish(store: Store, user: dict[str, Any], upload_id: str, *, via: str, note
         raise
     store.db.x("UPDATE uploads SET state='done', version_id=? WHERE id=?", (v["id"], upload_id))
     return v
+
+
+def recover(store: Store) -> None:
+    """After a restart nothing is in progress any more."""
+    store.db.x("UPDATE uploads SET state='received' WHERE state='publishing'")
+    for row in store.db.q("SELECT id FROM uploads WHERE state='receiving'"):
+        _path(store, row["id"]).unlink(missing_ok=True)
+        store.db.x("DELETE FROM uploads WHERE id=?", (row["id"],))
 
 
 # ------------------------------------------------------------------ fetching from the web
@@ -177,7 +194,12 @@ def inspect_upload(upload_id: str, request: Request, user: dict = Depends(requir
     path = _path(store, upload_id)
     if row["state"] != "received" or not path.exists():
         raise Invalid("The file hasn't arrived yet.")
-    return store.preview(path)
+    try:
+        return store.preview(path)
+    except BadApk:
+        path.unlink(missing_ok=True)
+        store.db.x("DELETE FROM uploads WHERE id=?", (upload_id,))
+        raise
 
 
 @router.post("/api/v1/uploads/{upload_id}/finish", status_code=201)

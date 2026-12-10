@@ -141,9 +141,10 @@ def test_delete_version_can_be_undone(store, people):
     owner, _ = people
     put(store, "alpha-1.apk")
     put(store, "alpha-2.apk")
+    path = store.apk_path(ALPHA, 2)
     activity_id = store.delete_version(ALPHA, 2)
     assert [v["code"] for v in store.versions(owner, ALPHA)] == [1]
-    assert not store.apk_path(ALPHA, 2).exists()
+    assert not path.exists()
     store.undo(activity_id)
     assert [v["code"] for v in store.versions(owner, ALPHA)] == [2, 1]
     assert store.apk_path(ALPHA, 2).exists()

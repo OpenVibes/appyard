@@ -6,6 +6,7 @@ import base64
 import hashlib
 import secrets
 import shutil
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -35,6 +36,7 @@ class Store:
         self.shots_dir = self.data / "shots"
         self.incoming = self.data / "incoming"
         self.trash_dir = self.data / "trash"
+        self._publishing = threading.RLock()  # one publish, delete or undo at a time
         for d in (self.apks_dir, self.icons_dir, self.shots_dir, self.incoming, self.trash_dir):
             d.mkdir(parents=True, exist_ok=True)
 
@@ -56,32 +58,61 @@ class Store:
         return rows
 
     def undo(self, activity_id: str) -> None:
-        row = self.db.one("SELECT * FROM activity WHERE id=?", (activity_id,))
-        if not row or not row["undo"] or row["undone"]:
-            raise Invalid("There's nothing to undo for that entry.")
-        u = jload(row["undo"], {})
-        if u.get("kind") != "version.delete":
-            raise Invalid("That can't be undone.")
-        src = self.trash_dir / u["file"]
-        dst = self.apk_file(u["package"], u["code"], u["sha256"])
-        with self.db.tx():
-            if self.db.one("SELECT 1 FROM versions WHERE package=? AND code=? AND state!='deleted'", (u["package"], u["code"])):
-                raise Conflict("Another version with that number has been published since.")
-            if not src.exists():
-                raise NotFound("The file is no longer in the trash.")
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.move(src, dst)
-            self.db.x("UPDATE versions SET state='live' WHERE package=? AND code=?", (u["package"], u["code"]))
-            self.db.x("UPDATE activity SET undone=? WHERE id=?", (now(), activity_id))
+        """Puts back what a delete removed: the files and the rows, exactly as they were."""
+        with self._publishing:
+            row = self.db.one("SELECT * FROM activity WHERE id=?", (activity_id,))
+            if not row or not row["undo"] or row["undone"]:
+                raise Invalid("There's nothing to undo for that entry.")
+            u = jload(row["undo"], {})
+            for v in u["versions"]:
+                if self.db.one("SELECT 1 FROM versions WHERE package=? AND code=?", (v["row"]["package"], v["row"]["code"])):
+                    raise Conflict(f"Version code {v['row']['code']} has been published again since.")
+                if not (self.trash_dir / v["file"]).exists():
+                    raise NotFound("The file is no longer in the trash.")
+            moved: list[tuple[Path, Path]] = []
+            try:
+                with self.db.tx():
+                    if not self.db.one("SELECT 1 FROM apps WHERE package=?", (u["app"]["package"],)):
+                        self._insert("apps", u["app"])
+                        for uid in u["access"]:
+                            if self.db.one("SELECT 1 FROM users WHERE id=?", (uid,)):
+                                self._insert("app_access", {"package": u["app"]["package"], "user_id": uid})
+                        for s in u["shots"]:
+                            self._insert("shots", s)
+                    for v in u["versions"]:
+                        r = v["row"]
+                        self._insert("versions", r)
+                        src, dst = self.trash_dir / v["file"], self.apk_file(r["package"], r["code"], r["sha256"])
+                        dst.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.move(src, dst)
+                        moved.append((src, dst))
+                    self._refresh_signer(u["app"]["package"])
+                    self.db.x("UPDATE activity SET undone=? WHERE id=?", (now(), activity_id))
+            except BaseException:
+                for src, dst in moved:
+                    shutil.move(dst, src)
+                raise
+
+    def _insert(self, table: str, row: dict[str, Any]) -> None:
+        self.db.x(f"INSERT INTO {table}({', '.join(row)}) VALUES({', '.join('?' * len(row))})", tuple(row.values()))
+
+    def _refresh_signer(self, package: str) -> None:
+        """The app's key is its newest version's, so taking back a wrongly signed version takes back its key."""
+        s = self.db.val("SELECT signer FROM versions WHERE package=? ORDER BY code DESC LIMIT 1", (package,))
+        if s:
+            self.db.x("UPDATE apps SET signer=? WHERE package=?", (s, package))
 
     def purge_trash(self) -> int:
         n = 0
-        for row in self.db.q("SELECT id, at, undo FROM activity WHERE action='version.delete' AND undone IS NULL"):
-            if row["at"] < time.time() - TRASH_DAYS * 86400:
-                f = self.trash_dir / jload(row["undo"], {}).get("file", "-")
+        rows = self.db.q("SELECT id, undo FROM activity WHERE undo IS NOT NULL AND undone IS NULL AND at < ?",
+                         (time.time() - TRASH_DAYS * 86400,))
+        for row in rows:
+            for v in jload(row["undo"], {}).get("versions", []):
+                f = self.trash_dir / v["file"]
                 if f.exists():
                     f.unlink()
                     n += 1
+            self.db.x("UPDATE activity SET undo=NULL WHERE id=?", (row["id"],))
         return n
 
     # ------------------------------------------------------------------ files
@@ -126,12 +157,15 @@ class Store:
         if path.stat().st_size > self.max_apk:
             raise TooLarge(f"The APK is larger than {self.max_apk // 1024 // 1024} MB.")
         info = inspect_apk(path)
-        existing = self.db.one("SELECT * FROM versions WHERE package=? AND code=? AND state!='deleted'", (info.package, info.code))
+        with self._publishing:
+            return self._publish(path, info, user_id=user_id, via=via, notes=notes, channel=channel,
+                                 force_signer=force_signer)
+
+    def _publish(self, path: Path, info: ApkInfo, *, user_id: str | None, via: str, notes: str, channel: str,
+                 force_signer: bool) -> dict[str, Any]:
+        existing = self.db.one("SELECT * FROM versions WHERE package=? AND code=?", (info.package, info.code))
         if existing and existing["sha256"] == info.sha256:
             return {**self._version_out(existing), "existing": True}
-        if existing:
-            raise Conflict(f"{info.package} {info.code} ({info.name}) is already in the store as a different file. "
-                           "Raise versionCode and build again.")
         app = self.db.one("SELECT * FROM apps WHERE package=?", (info.package,))
         reset = False
         if app and app["signer"] != info.signer:
@@ -140,6 +174,9 @@ class Store:
                                f"signed with {_short(info.signer)}. Android won't update one over the other; check "
                                "that the build used the app's release key.", signer=info.signer, expected=app["signer"])
             reset = True
+        if existing:
+            raise Conflict(f"{info.package} {info.code} ({info.name}) is already in the store as a different file. "
+                           "Raise versionCode and build again.")
         dst = self.apk_file(info.package, info.code, info.sha256)
         dst.parent.mkdir(parents=True, exist_ok=True)
         vid = secrets.token_hex(8)
@@ -149,12 +186,12 @@ class Store:
                 self.db.x("INSERT INTO apps(package, label, signer, icon_sha, created, updated) VALUES(?,?,?,?,?,?)",
                           (info.package, info.label, info.signer, icon, now(), now()))
             else:
-                top = self.db.val("SELECT MAX(code) FROM versions WHERE package=? AND state!='deleted'", (info.package,), -1)
+                top = self.db.val("SELECT MAX(code) FROM versions WHERE package=?", (info.package,), -1)
                 png = self.render_icon(info) if info.code > top else None  # an older version doesn't change the icon
                 icon = self._save_icon(png) if png else app["icon_sha"]
-                self.db.x("UPDATE apps SET icon_sha=?, signer=?, updated=? WHERE package=?",
-                          (icon, info.signer, now(), info.package))
-            self.db.x("DELETE FROM versions WHERE package=? AND code=? AND state='deleted'", (info.package, info.code))
+                self.db.x("UPDATE apps SET icon_sha=?, updated=? WHERE package=?", (icon, now(), info.package))
+                if reset:
+                    self.db.x("UPDATE apps SET signer=? WHERE package=?", (info.signer, info.package))
             self.db.x("INSERT INTO versions(id, package, code, name, min_sdk, target_sdk, size, sha256, signer, notes, "
                       "channel, by_user, via, created) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                       (vid, info.package, info.code, info.name, info.min_sdk, info.target_sdk, info.size, info.sha256,
@@ -175,18 +212,20 @@ class Store:
         png = i.icon_png or icons.letter_tile(i.label)
         out["icon"] = "data:image/png;base64," + base64.b64encode(png).decode()
         app = self.db.one("SELECT * FROM apps WHERE package=?", (i.package,))
-        same = self.db.one("SELECT * FROM versions WHERE package=? AND code=? AND state!='deleted'", (i.package, i.code))
+        same = self.db.one("SELECT * FROM versions WHERE package=? AND code=?", (i.package, i.code))
         top = self.db.val("SELECT MAX(code) FROM versions WHERE package=? AND state='live'", (i.package,))
         if same and same["sha256"] == i.sha256:
             out["status"] = "same"
             out["message"] = "This exact file is already in the store."
-        elif same:
-            out["status"] = "conflict"
-            out["message"] = f"Version code {i.code} is already in the store as a different file. Raise versionCode and build again."
-        elif app and app["signer"] != i.signer:
+        elif app and app["signer"] != i.signer and not same:
             out["status"] = "other-signer"
             out["message"] = (f"This APK is signed with another key ({_short(i.signer)}) than the store's copy "
                               f"({_short(app['signer'])}). Phones would have to uninstall the app to install it.")
+        elif same:
+            out["status"] = "conflict"
+            out["message"] = f"Version code {i.code} is already in the store as a different file. Raise versionCode and build again."
+            if app and app["signer"] != i.signer:
+                out["message"] += " It's also signed with another key."
         elif not app:
             out["status"] = "new"
         elif top is not None and i.code < top:
@@ -246,11 +285,11 @@ class Store:
     def versions(self, user: dict[str, Any], package: str) -> list[dict[str, Any]]:
         self.app_for(user, package)
         return [self._version_out(v) for v in
-                self.db.q("SELECT * FROM versions WHERE package=? AND state!='deleted' ORDER BY code DESC", (package,))]
+                self.db.q("SELECT * FROM versions WHERE package=? ORDER BY code DESC", (package,))]
 
     def version(self, user: dict[str, Any], package: str, code: int) -> dict[str, Any]:
         self.app_for(user, package)
-        v = self.db.one("SELECT * FROM versions WHERE package=? AND code=? AND state!='deleted'", (package, code))
+        v = self.db.one("SELECT * FROM versions WHERE package=? AND code=?", (package, code))
         if not v:
             raise NotFound("No such version.")
         return self._version_out(v)
@@ -296,7 +335,7 @@ class Store:
                     self.db.x("INSERT INTO app_access(package, user_id) VALUES(?,?)", (package, uid))
 
     def set_notes(self, package: str, code: int, notes: str | None = None, channel: str | None = None) -> None:
-        if not self.db.one("SELECT 1 FROM versions WHERE package=? AND code=? AND state!='deleted'", (package, code)):
+        if not self.db.one("SELECT 1 FROM versions WHERE package=? AND code=?", (package, code)):
             raise NotFound("No such version.")
         if notes is not None:
             self.db.x("UPDATE versions SET notes=? WHERE package=? AND code=?", (notes, package, code))
@@ -307,31 +346,58 @@ class Store:
 
     def yank(self, package: str, code: int, yanked: bool, *, user_id: str | None = None, via: str = "web") -> None:
         state = "yanked" if yanked else "live"
-        n = self.db.x("UPDATE versions SET state=? WHERE package=? AND code=? AND state!='deleted'",
+        n = self.db.x("UPDATE versions SET state=? WHERE package=? AND code=?",
                       (state, package, code)).rowcount
         if not n:
             raise NotFound("No such version.")
         self.log("version.yank" if yanked else "version.unyank", package, str(code), user_id=user_id, via=via)
 
-    def delete_version(self, package: str, code: int, *, user_id: str | None = None, via: str = "web") -> str:
-        v = self.db.one("SELECT * FROM versions WHERE package=? AND code=? AND state!='deleted'", (package, code))
-        if not v:
-            raise NotFound("No such version.")
-        src = self.apk_file(package, code, v["sha256"])
-        name = f"{secrets.token_hex(6)}-{package}-{code}.apk"
-        with self.db.tx():
+    def _remove(self, package: str, codes: list[int]) -> dict[str, Any]:
+        """Moves versions to the trash; returns what undo needs to put them back. Call inside tx()."""
+        undo: dict[str, Any] = {
+            "app": self._app(package), "versions": [],
+            "access": [r["user_id"] for r in self.db.q("SELECT user_id FROM app_access WHERE package=?", (package,))],
+            "shots": self.db.q("SELECT * FROM shots WHERE package=?", (package,)),
+        }
+        for code in codes:
+            row = self.db.one("SELECT * FROM versions WHERE package=? AND code=?", (package, code))
+            if not row:
+                raise NotFound("No such version.")
+            name = f"{secrets.token_hex(6)}-{package}-{code}.apk"
+            src = self.apk_file(package, code, row["sha256"])
             if src.exists():
-                shutil.move(src, self.trash_dir / name)
-            self.db.x("UPDATE versions SET state='deleted' WHERE id=?", (v["id"],))
-        return self.log("version.delete", package, f"{v['name']} ({code})", user_id=user_id, via=via,
-                        undo={"kind": "version.delete", "package": package, "code": code, "sha256": v["sha256"], "file": name})
+                shutil.copy2(src, self.trash_dir / name)
+            undo["versions"].append({"row": row, "file": name})
+            self.db.x("DELETE FROM versions WHERE id=?", (row["id"],))
+        return undo
 
-    def delete_app(self, package: str, *, user_id: str | None = None, via: str = "web") -> None:
-        self._app(package)
-        for v in self.db.q("SELECT code FROM versions WHERE package=? AND state!='deleted'", (package,)):
-            self.delete_version(package, v["code"], user_id=user_id, via=via)
-        self.db.x("DELETE FROM apps WHERE package=?", (package,))
-        self.log("app.delete", package, user_id=user_id, via=via)
+    def _unlink(self, undo: dict[str, Any]) -> None:
+        for v in undo["versions"]:
+            r = v["row"]
+            self.apk_file(r["package"], r["code"], r["sha256"]).unlink(missing_ok=True)
+
+    def delete_version(self, package: str, code: int, *, user_id: str | None = None, via: str = "web") -> str:
+        with self._publishing:
+            with self.db.tx():
+                undo = self._remove(package, [code])
+                self._refresh_signer(package)
+                name = undo["versions"][0]["row"]["name"]
+                aid = self.log("version.delete", package, f"{name} ({code})", user_id=user_id, via=via, undo=undo)
+            self._unlink(undo)
+            return aid
+
+    def delete_app(self, package: str, *, user_id: str | None = None, via: str = "web") -> str:
+        with self._publishing:
+            app = self._app(package)
+            codes = [v["code"] for v in self.db.q("SELECT code FROM versions WHERE package=?", (package,))]
+            with self.db.tx():
+                undo = self._remove(package, codes)
+                self.db.x("DELETE FROM apps WHERE package=?", (package,))
+                n = len(codes)
+                aid = self.log("app.delete", package, f"{app['label']}, {n} version{'' if n == 1 else 's'}",
+                               user_id=user_id, via=via, undo=undo)
+            self._unlink(undo)
+            return aid
 
     # ------------------------------------------------------------------ screenshots
 
@@ -371,7 +437,7 @@ class Store:
             return sum(f.stat().st_size for f in p.rglob("*") if f.is_file()) if p.exists() else 0
 
         apps = [{"package": a["package"], "label": a["label"],
-                 "versions": self.db.val("SELECT COUNT(*) FROM versions WHERE package=? AND state!='deleted'", (a["package"],), 0),
+                 "versions": self.db.val("SELECT COUNT(*) FROM versions WHERE package=?", (a["package"],), 0),
                  "bytes": size(self.apks_dir / a["package"])}
                 for a in self.db.q("SELECT package, label FROM apps ORDER BY label COLLATE NOCASE")]
         usage = shutil.disk_usage(self.data)
