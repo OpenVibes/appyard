@@ -83,4 +83,16 @@ class LogicTest {
         assertEquals("https://apps.example.com", tidyServer("https://apps.example.com"))
         assertEquals("http://box:8850", tidyServer("box"))
     }
+
+    @Test fun sizesRoundLikeTheWebApp() {
+        assertEquals("13 KB", bytes(12774))
+        assertEquals("4.0 MB", bytes(4_049_504))
+    }
+
+    @Test fun notificationTextIsTheFirstLineWithoutMarkdown() {
+        assertEquals("Tables you edit cell by cell", firstLine("- **Tables** you edit cell by cell\n- Faster search"))
+        assertEquals("Fixes the build", firstLine("\n\n## Fixes `the` build\n"))
+        assertEquals("See the notes", firstLine("See [the notes](https://example.com)"))
+        assertEquals("", firstLine("  \n"))
+    }
 }

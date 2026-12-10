@@ -51,6 +51,7 @@ import com.openvibes.apkyard.Work
 import com.openvibes.apkyard.androidName
 import com.openvibes.apkyard.offered
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.HttpURLConnection
@@ -123,7 +124,14 @@ private fun loadPicture(context: Context, url: String): ImageBitmap? = runCatchi
 fun picture(url: String?): ImageBitmap? {
     val context = LocalContext.current.applicationContext
     val bmp by produceState(url?.let { memory.get(it) }, url) {
-        if (url != null && value == null) value = withContext(Dispatchers.IO) { loadPicture(context, url) }?.also { memory.put(url, it) }
+        if (url == null || value != null) return@produceState
+        for (wait in listOf(0L, 2_000L, 10_000L)) {  // the network may come and go
+            delay(wait)
+            val got = withContext(Dispatchers.IO) { loadPicture(context, url) } ?: continue
+            memory.put(url, got)
+            value = got
+            break
+        }
     }
     return bmp
 }

@@ -37,10 +37,11 @@ class MainActivity : ComponentActivity() {
     private fun take(i: Intent) {
         if (i.getStringExtra("open") == "updates") { model.tab = Tab.Updates; model.open = null; model.refresh() }
         if (!BuildConfig.DEBUG) return
-        // Layout checks: adb shell am start -n …/.MainActivity --es test_server … --es test_email … --es test_password … --es test_open store|updates|settings|app:<package>
+        // Layout checks: adb shell am start -n …/.MainActivity --es test_server … --es test_email … --es test_password … --es test_open store|updates|settings|check|app:<package>
         fun go() = i.getStringExtra("test_open")?.let { where ->
             model.open = null
             when {
+                where == "check" -> UpdateWorker.testSoon(this)
                 where.startsWith("app:") -> model.show(where.removePrefix("app:"))
                 else -> Tab.entries.firstOrNull { it.name.equals(where, true) }?.let { model.tab = it }
             }

@@ -107,7 +107,7 @@ fun bytes(n: Long): String {
     var v = n.toDouble()
     for (u in listOf("KB", "MB", "GB")) {
         v /= 1000
-        if (v < 1000) return (if (v < 10) String.format(java.util.Locale.US, "%.1f", v) else v.toInt().toString()) + " $u"
+        if (v < 1000) return (if (v < 10) String.format(java.util.Locale.US, "%.1f", v) else Math.round(v).toString()) + " $u"
     }
     return "${(v / 1000).toInt()} TB"
 }
@@ -116,3 +116,8 @@ fun androidName(sdk: Int): String = when (sdk) {
     26 -> "8"; 27 -> "8.1"; 28 -> "9"; 29 -> "10"; 30 -> "11"; 31 -> "12"; 32 -> "12L"; 33 -> "13"; 34 -> "14"; 35 -> "15"; 36 -> "16"; 37 -> "17"
     else -> "SDK $sdk"
 }
+
+/** Release notes' first line as plain text, for a notification. */
+fun firstLine(notes: String): String = notes.lineSequence()
+    .map { it.trim().replace(Regex("""^(#{1,4}|[-*])\s+"""), "").replace(Regex("""\[([^]]+)]\([^)]+\)"""), "$1").replace(Regex("""\*\*|`"""), "").trim() }
+    .firstOrNull { it.isNotEmpty() }.orEmpty()

@@ -14,6 +14,7 @@ import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -49,6 +50,12 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             )
         }
 
+        /** Debug builds: one check in a few seconds, as if nothing had been announced yet. */
+        fun testSoon(context: Context) {
+            Session(context).announced = emptySet()
+            WorkManager.getInstance(context).enqueue(OneTimeWorkRequestBuilder<UpdateWorker>().setInitialDelay(6, TimeUnit.SECONDS).build())
+        }
+
         fun cancel(context: Context) = WorkManager.getInstance(context).cancelUniqueWork(NAME)
     }
 }
@@ -69,7 +76,7 @@ object Notices {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val title = if (ups.size == 1) "${ups[0].first.label} ${ups[0].second.name} is ready" else "${ups.size} app updates are ready"
-        val text = if (ups.size == 1) ups[0].second.notes.lineSequence().map { it.trim().trimStart('-', '*', ' ') }.firstOrNull { it.isNotEmpty() } ?: "Tap to update"
+        val text = if (ups.size == 1) firstLine(ups[0].second.notes).ifEmpty { "Tap to update" }
         else ups.joinToString { "${it.first.label} ${it.second.name}" }
         nm.notify(
             ID, NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_notify).setColor(0xFFE5398A.toInt())

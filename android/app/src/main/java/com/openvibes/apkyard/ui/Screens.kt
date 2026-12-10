@@ -56,6 +56,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -99,9 +100,11 @@ import com.openvibes.apkyard.signedDifferently
 fun Root(m: AppModel) {
     val snack = remember { SnackbarHostState() }
     LaunchedEffect(m.message) { m.message?.let { snack.showSnackbar(it); m.message = null } }
-    Box(Modifier.fillMaxSize().background(C.bg)) {
-        if (!m.signedIn) SignIn(m) else Main(m)
-        SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 80.dp))
+    Surface(Modifier.fillMaxSize(), color = C.bg, contentColor = C.text) {
+        Box {
+            if (!m.signedIn) SignIn(m) else Main(m)
+            SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 80.dp))
+        }
     }
     Dialogs(m)
 }
