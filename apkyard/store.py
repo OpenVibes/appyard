@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import secrets
 import shutil
@@ -163,6 +164,36 @@ class Store:
                      user_id=user_id, via=via)
         self.log("version.publish", info.package, f"{info.name} ({info.code})", user_id=user_id, via=via)
         return {**self._version_out(self.db.one("SELECT * FROM versions WHERE id=?", (vid,))), "existing": False}
+
+    def preview(self, path: Path) -> dict[str, Any]:
+        """What an APK is and what publishing it would do: new, update, older, same, conflict or other-signer."""
+        i = inspect_apk(path)
+        out: dict[str, Any] = {"package": i.package, "code": i.code, "name": i.name, "label": i.label,
+                               "min_sdk": i.min_sdk, "target_sdk": i.target_sdk, "size": i.size, "sha256": i.sha256,
+                               "signer": i.signer, "message": ""}
+        png = i.icon_png or icons.letter_tile(i.label)
+        out["icon"] = "data:image/png;base64," + base64.b64encode(png).decode()
+        app = self.db.one("SELECT * FROM apps WHERE package=?", (i.package,))
+        same = self.db.one("SELECT * FROM versions WHERE package=? AND code=? AND state!='deleted'", (i.package, i.code))
+        top = self.db.val("SELECT MAX(code) FROM versions WHERE package=? AND state='live'", (i.package,))
+        if same and same["sha256"] == i.sha256:
+            out["status"] = "same"
+            out["message"] = "This exact file is already in the store."
+        elif same:
+            out["status"] = "conflict"
+            out["message"] = f"Version code {i.code} is already in the store as a different file. Raise versionCode and build again."
+        elif app and app["signer"] != i.signer:
+            out["status"] = "other-signer"
+            out["message"] = (f"This APK is signed with another key ({_short(i.signer)}) than the store's copy "
+                              f"({_short(app['signer'])}). Phones would have to uninstall the app to install it.")
+        elif not app:
+            out["status"] = "new"
+        elif top is not None and i.code < top:
+            out["status"] = "older"
+            out["message"] = f"Older than the newest version in the store (version code {top})."
+        else:
+            out["status"] = "update"
+        return out
 
     # ------------------------------------------------------------------ reading
 

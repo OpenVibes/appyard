@@ -7,7 +7,8 @@ from pathlib import Path
 from typing import AsyncIterator
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.routing import Route
 
 from . import __version__
@@ -53,6 +54,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def _err(_: Request, e: ApkyardError) -> JSONResponse:
         return JSONResponse({"error": {"code": e.code, "message": e.message, **e.extra}}, status_code=e.status)
 
+    @app.middleware("http")
+    async def _headers(request: Request, call_next):  # type: ignore[no-untyped-def]
+        r = await call_next(request)
+        r.headers.setdefault("X-Content-Type-Options", "nosniff")
+        r.headers.setdefault("Referrer-Policy", "no-referrer")
+        if not request.url.path.startswith("/api/docs"):
+            r.headers.setdefault("Content-Security-Policy",
+                                 "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                                 "img-src 'self' data: blob:; frame-ancestors 'none'; base-uri 'none'")
+        return r
+
     @app.get("/api/v1/health")
     def health() -> dict:
         return {"status": "ok", "version": __version__}
@@ -61,4 +73,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def landing() -> FileResponse:
         return FileResponse(WEB / "site" / "index.html")
 
+    @app.get("/app", include_in_schema=False)
+    def app_slash() -> RedirectResponse:
+        return RedirectResponse("/app/")
+
+    app.mount("/app", StaticFiles(directory=WEB, html=True), name="web")
     return app

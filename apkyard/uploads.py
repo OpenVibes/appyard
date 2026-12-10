@@ -167,9 +167,23 @@ async def receive(upload_id: str, sig: str, request: Request) -> dict:
     return {"ok": True, "bytes": size}
 
 
+@router.get("/api/v1/uploads/{upload_id}/inspect")
+def inspect_upload(upload_id: str, request: Request, user: dict = Depends(require_admin)) -> dict:
+    """What's in a received APK and what publishing it would do, without publishing it."""
+    store: Store = request.app.state.store
+    row = store.db.one("SELECT * FROM uploads WHERE id=?", (upload_id,))
+    if not row or (row["user_id"] != user["id"] and not is_admin(user)):
+        raise NotFound("No such upload.")
+    path = _path(store, upload_id)
+    if row["state"] != "received" or not path.exists():
+        raise Invalid("The file hasn't arrived yet.")
+    return store.preview(path)
+
+
 @router.post("/api/v1/uploads/{upload_id}/finish", status_code=201)
 def finish_upload(upload_id: str, body: FinishIn, request: Request, user: dict = Depends(require_admin)) -> dict:
-    return finish(request.app.state.store, user, upload_id, via="api", notes=body.notes, channel=body.channel,
+    via = "api" if request.state.token["kind"] == "key" else "web"
+    return finish(request.app.state.store, user, upload_id, via=via, notes=body.notes, channel=body.channel,
                   force_signer=body.force_signer)
 
 

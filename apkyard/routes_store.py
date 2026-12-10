@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
 from .db import Invalid, NotFound, TooLarge
@@ -153,6 +153,22 @@ def version_link(package: str, code: int, request: Request, user: dict = Depends
     v = _store(request).version(user, package, code)
     path, exp = request.app.state.links.path(user, package, code)
     return {"url": path, "expires": exp, "size": v["size"], "sha256": v["sha256"]}
+
+
+@router.get(API + "/apps/{package}/versions/{code}/qr.svg", include_in_schema=False)
+def version_qr(package: str, code: int, request: Request, user: dict = Depends(current_user)) -> Response:
+    """A QR code of a download link, for a phone that doesn't have the store app yet."""
+    import io
+
+    import segno
+
+    from .uploads import base_url
+
+    _store(request).version(user, package, code)
+    path, _ = request.app.state.links.path(user, package, code)
+    buf = io.BytesIO()
+    segno.make(base_url(request) + path, error="m").save(buf, kind="svg", scale=6, border=3, dark="#0E0D10", light="#ffffff")
+    return Response(buf.getvalue(), media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
 
 
 @router.get("/dl/{token}/{name}", include_in_schema=False)
