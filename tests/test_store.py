@@ -164,3 +164,16 @@ def test_storage_adds_up(store, people):
     s = store.storage()
     assert s["apks"] == sum((FIXTURES / n).stat().st_size for n in ("alpha-1.apk", "beta-1.apk"))
     assert {a["package"] for a in s["apps"]} == {ALPHA, BETA}
+
+
+def test_publishing_an_older_version_keeps_the_newer_icon(store, people):
+    from apkyard.icons import letter_tile
+
+    owner, _ = people
+    put(store, "alpha-2.apk")
+    icon = store.app_for(owner, ALPHA)["icon_sha"]
+    store.render_icon = lambda info: letter_tile("Z")
+    put(store, "alpha-1.apk")
+    assert store.app_for(owner, ALPHA)["icon_sha"] == icon
+    put(store, "alpha-3.apk")
+    assert store.app_for(owner, ALPHA)["icon_sha"] != icon

@@ -149,7 +149,8 @@ class Store:
                 self.db.x("INSERT INTO apps(package, label, signer, icon_sha, created, updated) VALUES(?,?,?,?,?,?)",
                           (info.package, info.label, info.signer, icon, now(), now()))
             else:
-                png = self.render_icon(info)
+                top = self.db.val("SELECT MAX(code) FROM versions WHERE package=? AND state!='deleted'", (info.package,), -1)
+                png = self.render_icon(info) if info.code > top else None  # an older version doesn't change the icon
                 icon = self._save_icon(png) if png else app["icon_sha"]
                 self.db.x("UPDATE apps SET icon_sha=?, signer=?, updated=? WHERE package=?",
                           (icon, info.signer, now(), info.package))
