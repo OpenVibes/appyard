@@ -11,6 +11,7 @@
 </p>
 
 <p align="center">
+  <a href="https://openvibes.github.io/appyard/"><b>Website</b></a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#the-phone-app">Phone app</a> ·
   <a href="#publish-from-an-agent">Publish from an agent</a> ·

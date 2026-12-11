@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 HOST="${1:-${APPYARD_HOST:-pc}}"
 DIR="${APPYARD_DIR:-Desktop/appyard}"
 rsync -az --delete --exclude .git --exclude .venv --exclude __pycache__ --exclude '*.egg-info' --exclude .pytest_cache \
-  --exclude .superpowers --exclude server/.env --exclude android --exclude brand --exclude docs ./ "$HOST:$DIR/"
+  --exclude .superpowers --exclude server/.env --exclude android --exclude brand --exclude docs --exclude /site ./ "$HOST:$DIR/"
 ssh "$HOST" bash -s -- "$DIR" "${APPYARD_PORT:-8860}" <<'REMOTE'
 set -euo pipefail
 cd ~/"$1/server"; PORT="$2"

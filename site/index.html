@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AppYard: every app you build, one tap away</title>
+<meta name="description" content="A private app store for your own Android apps. Publish a build from the browser or let your coding agent do it, and your phone gets the update. Open source and self-hosted.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0E0D10">
+<meta property="og:title" content="AppYard: every app you build, one tap away">
+<meta property="og:description" content="A private, self-hosted app store for your own Android apps.">
+<meta property="og:image" content="https://openvibes.github.io/appyard/assets/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:url" content="https://openvibes.github.io/appyard/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add("js")</script>
+<script defer src="main.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <a class="logo" href="#main"><img src="assets/icon.svg" alt="" width="32" height="32">AppYard</a>
+  <nav aria-label="Sections"><a href="#features">Features</a><a href="#screens">Screens</a><a href="#how">How it works</a><a href="#install">Install</a></nav>
+  <a class="gh" href="https://github.com/OpenVibes/appyard"><svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.34c-2.23.48-2.7-1.07-2.7-1.07-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.71 1.23 1.87.87 2.33.67.07-.52.28-.87.5-1.07-1.77-.2-3.64-.89-3.64-3.95 0-.88.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.19c0 .21.15.46.55.38A8 8 0 0 0 8 0z"/></svg>GitHub</a>
+</header>
+
+<main id="main">
+<section class="hero" aria-label="AppYard">
+  <canvas id="yard" aria-hidden="true"></canvas>
+  <div class="intro">
+    <p class="pill"><i></i>Open source · self-hosted · v0.2.0</p>
+    <h1>Every <span class="swap" id="swap"><span>app</span></span><br>you build,<br>one tap away.</h1>
+    <p class="lede">A private app store for your own Android apps. Publish a build from the browser, or let your coding agent do it, and the update is on your phone before you find the cable.</p>
+    <div class="ctas"><a class="btn primary" href="#install">Set up your yard</a><a class="btn" href="https://github.com/OpenVibes/appyard">See the code</a><a class="btn ghost" href="#how">How it works →</a></div>
+  </div>
+  <div class="stage" id="stage" role="img" aria-label="Animated example: a coding agent publishes a new version of an app, and the phone shows the update and installs it">
+    <div class="phone">
+      <div class="status"><span>9:41</span><span class="bat"></span></div>
+      <div class="ping" id="ping"><img src="assets/icon.svg" alt="" width="30" height="30"><p><b id="ping-t"></b><span>Ready to update</span></p></div>
+      <div class="p-top"><img src="assets/icon.svg" alt="" width="28" height="28"><b>AppYard</b><i>S</i></div>
+      <div class="p-ban"><b>Built this morning.</b><span>New in your yard</span><div id="ban"></div></div>
+      <p class="p-h">Your apps</p>
+      <ul id="rows"></ul>
+      <span class="tap" id="tap"></span>
+    </div>
+    <div class="term"><div class="t-bar"><i></i><i></i><i></i><span>your agent</span></div><pre id="term"></pre></div>
+  </div>
+</section>
+
+<section class="marquee" aria-label="Works with">
+  <div class="track">
+    <p><span>Kotlin</span><span>Flutter</span><span>React Native</span><span>Godot</span><span>Unity</span><span>Claude Code</span><span>Codex</span><span>any MCP client</span><span>GitHub Releases</span><span>Docker</span><span>Tailscale</span></p>
+    <p aria-hidden="true"><span>Kotlin</span><span>Flutter</span><span>React Native</span><span>Godot</span><span>Unity</span><span>Claude Code</span><span>Codex</span><span>any MCP client</span><span>GitHub Releases</span><span>Docker</span><span>Tailscale</span></p>
+  </div>
+</section>
+
+<section class="stats" aria-label="At a glance">
+  <div><b data-count="0" data-from="25">0</b><p>developer accounts, review queues or fees</p></div>
+  <div><b data-count="1" data-from="9">1</b><p>tap to update an app on your phone</p></div>
+  <div><b data-count="15">15</b><p>tools your coding agent gets to run the store with</p></div>
+  <div><b data-count="30">30</b><p>days to change your mind about a delete</p></div>
+</section>
+
+<section class="sec" id="features" aria-label="Features">
+  <p class="kicker">What you get</p>
+  <h2>A real store. Population: your apps.</h2>
+  <p class="lede">Finding the APK, copying it over, tapping it in a file manager, then doing it all again for the next version. That's the part AppYard takes away.</p>
+  <div class="bento">
+    <article class="tile w4"><div class="t-copy"><h3>Every version, kept</h3><p>Install the newest, go back to the one that worked, or keep a beta beside the stable build.</p></div>
+      <div class="vers" aria-hidden="true"><p><b>2.2.0</b><em class="beta">beta</em><span>Try it</span></p><p class="on"><b>2.1.0</b><em>Installed</em><span>Open</span></p><p><b>2.0.3</b><em>3 weeks old</em><span>Go back</span></p><p><b>1.9.0</b><em>ancient</em><span>Go back</span></p></div></article>
+    <article class="tile w2 hot"><div class="t-copy"><h3>Wrong key, no entry</h3><p>An update signed with a different key would break the app on your phone. AppYard refuses it and tells you why.</p></div>
+      <p class="stamp" aria-hidden="true">Can't publish</p></article>
+    <article class="tile w2"><div class="t-copy"><h3>It reads the APK</h3><p>Name, icon, version, permissions and signing key come straight out of the file. No forms.</p></div>
+      <div class="apk" aria-hidden="true"><code>rook-1.4.0.apk</code><p><i></i><i></i><i></i><i></i></p></div></article>
+    <article class="tile w4"><div class="t-copy"><h3>“Publish this build.”</h3><p>Say it to your coding agent. Over MCP it uploads the APK, writes the release notes, and can even do the banner and screenshots. Every step is logged and most can be undone.</p></div>
+      <div class="log" aria-hidden="true"><p><i></i>Published Rook 1.4.0</p><p><i></i>Wrote the release notes</p><p><i></i>Added 3 screenshots</p></div></article>
+    <article class="tile w3"><div class="t-copy"><h3>Looks like the real thing</h3><p>Banners, screenshots, top charts, categories, ratings and reviews, in light and dark. Yes, you can give yourself five stars.</p></div>
+      <p class="stars" aria-hidden="true">★★★★★</p></article>
+    <article class="tile w3"><div class="t-copy"><h3>Share some, hide some</h3><p>Show an app to everyone, only admins, or a few chosen people. To anyone else, it doesn't exist.</p></div>
+      <p class="who" aria-hidden="true"><i>S</i><i>M</i><i>J</i><i class="off">?</i></p></article>
+  </div>
+</section>
+
+<section class="sec" id="screens" aria-label="Screens">
+  <p class="kicker">Screens</p>
+  <h2>You'll want to tidy up your icons.</h2>
+  <div class="tabs" role="tablist" aria-label="Screens">
+    <button role="tab" id="t-phone" aria-controls="shot" aria-selected="true" data-set="phone">Phone</button>
+    <button role="tab" id="t-home" aria-controls="shot" aria-selected="false" tabindex="-1" data-set="web-home" data-alt="The store's home page in a browser: banners, trending apps and categories">Web</button>
+    <button role="tab" id="t-app" aria-controls="shot" aria-selected="false" tabindex="-1" data-set="web-app" data-alt="An app's page in dark mode, with its rating, size, version and a Download button">App page</button>
+    <button role="tab" id="t-charts" aria-controls="shot" aria-selected="false" tabindex="-1" data-set="web-charts" data-alt="Top charts in dark mode">Top charts</button>
+    <button role="tab" id="t-upload" aria-controls="shot" aria-selected="false" tabindex="-1" data-set="web-upload" data-alt="The upload page: one build is already in the store, another is refused because it is signed with another key">Uploading</button>
+  </div>
+  <div class="shot" id="shot" role="tabpanel" aria-labelledby="t-phone">
+    <div class="phones" id="shot-phones">
+      <img src="assets/shots/phone-home-dark.webp" width="640" height="1428" loading="lazy" alt="The store's home on a phone, in dark mode">
+      <img src="assets/shots/phone-app.webp" width="640" height="1428" loading="lazy" alt="An app's page on a phone: banner, ratings, size, version and screenshots">
+      <img src="assets/shots/phone-home.webp" width="640" height="1428" loading="lazy" alt="The store's home on a phone, in light mode">
+      <img src="assets/shots/phone-app-dark.webp" width="640" height="1428" loading="lazy" alt="An app's page on a phone, in dark mode">
+    </div>
+    <img id="shot-img" hidden src="assets/shots/web-home.webp" width="1800" height="1125" loading="lazy" alt="">
+  </div>
+  <p class="caption">Demo accounts. The downloads and ratings are made up, as ratings so often are.</p>
+</section>
+
+<section class="sec" id="how" aria-label="How it works">
+  <p class="kicker">How it works</p>
+  <h2>From build folder to home screen.</h2>
+  <div class="belt">
+    <div class="track2" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="stop"><span><svg viewBox="0 0 24 24"><path d="M7 8 3 12l4 4M17 8l4 4-4 4M14 5l-4 14"/></svg></span><h3>You build it</h3><p>Any tool that ends in an <code>.apk</code>. Drop it in the browser, or ask your agent.</p></div>
+    <div class="stop mid"><span><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></span><h3>AppYard keeps it</h3><p>On your own server, checked against the key of the version before.</p></div>
+    <div class="stop"><span><svg viewBox="0 0 24 24"><path d="M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 8v6M9.5 12l2.5 2.5 2.5-2.5"/></svg></span><h3>Your phone gets it</h3><p>The store app checks in the background and says when there's something new.</p></div>
+  </div>
+  <div class="facts">
+    <div><h3>Your server, your rules.</h3><p>One Docker container on any Linux machine. No telemetry, no accounts anywhere else.</p></div>
+    <div><h3>Out of sight.</h3><p>It speaks plain HTTP, so keep it on Tailscale or WireGuard and never open it to the internet.</p></div>
+    <div><h3>Links that expire.</h3><p>Downloads are signed and last 12 hours. An agent's upload link works once, for 15 minutes.</p></div>
+  </div>
+</section>
+
+<section class="sec" id="install" aria-label="Install">
+  <p class="kicker">Install</p>
+  <h2>Open for business in three steps.</h2>
+  <p class="lede">You need a Linux machine with Docker and Compose v2, and a phone on Android 10 or later.</p>
+  <ol class="steps">
+    <li><h3>Get the code</h3><div class="code"><pre><code>git clone https://github.com/OpenVibes/appyard
+cd appyard/server</code></pre><button class="copy" type="button">Copy</button></div></li>
+    <li><h3>Build and start it</h3><div class="code"><pre><code>docker compose up -d --build</code></pre><button class="copy" type="button">Copy</button></div></li>
+    <li><h3>Upload your first app</h3><p>Open <code>http://&lt;server&gt;:8860</code> and make an account. The first one owns the yard. Then drop in an APK.</p></li>
+  </ol>
+  <div class="extras">
+    <div><h3>The phone app</h3><p>There's no ready-made APK yet, so you build it on a Mac, sign it with your own key and upload it to your own store. After that it updates itself. <a href="https://github.com/OpenVibes/appyard#the-phone-app">How to build it</a></p></div>
+    <div><h3>Your agent</h3><p>Make a key under Account and the page gives you the command for Claude Code, ready to copy. <a href="https://github.com/OpenVibes/appyard#publish-from-an-agent">What it can do</a></p></div>
+  </div>
+</section>
+
+<section class="last" aria-label="Get started">
+  <div class="gap" id="gap" aria-hidden="true"></div>
+  <h2>There's a space in the yard for your next one.</h2>
+  <div class="ctas"><a class="btn dark" href="#install">Set up your yard</a><a class="btn line" href="https://github.com/OpenVibes/appyard">Star it on GitHub</a></div>
+</section>
+</main>
+
+<footer>
+  <a class="logo" href="#main"><img src="assets/icon.svg" alt="" width="28" height="28">AppYard</a>
+  <p>MIT licensed. Part of <a href="https://github.com/OpenVibes">OpenVibes</a>. Android is a trademark of Google LLC; AppYard isn't affiliated with Google or with the tools named here.</p>
+  <a href="https://github.com/OpenVibes/appyard">GitHub</a>
+</footer>
+</body>
+</html>
