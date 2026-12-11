@@ -81,6 +81,11 @@ class Api(val server: String, private val token: String?) {
         return read { Link(server + r.getString("url"), r.getLong("size"), r.getString("sha256")) }
     }
 
+    suspend fun reviews(pkg: String): Reviews { val o = obj("GET", "/apps/$pkg/reviews"); return read { Reviews.of(o) } }
+    suspend fun review(pkg: String, stars: Int, text: String) { obj("PUT", "/apps/$pkg/review", JSONObject().put("stars", stars).put("text", text)) }
+    suspend fun unreview(pkg: String) { call("DELETE", "/apps/$pkg/review") }
+
+    fun banner(sha: String) = "$server/api/v1/banners/$sha.jpg"
     fun icon(sha: String) = "$server/api/v1/icons/$sha.png"
     fun shot(pkg: String, sha: String) = "$server/api/v1/shots/$pkg/$sha.jpg"
 }

@@ -10,6 +10,8 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
+enum class Theme { System, Light, Dark }
+
 /** The server, the sign-in (encrypted with a key that never leaves Android's Keystore) and the settings. */
 class Session(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("appyard", Context.MODE_PRIVATE)
@@ -33,6 +35,10 @@ class Session(context: Context) {
     var notify: Boolean
         get() = prefs.getBoolean("notify", true)
         set(v) = prefs.edit().putBoolean("notify", v).apply()
+
+    var theme: Theme
+        get() = Theme.entries.firstOrNull { it.name == prefs.getString("theme", null) } ?: Theme.System
+        set(v) = prefs.edit().putString("theme", v.name).apply()
 
     /** Minutes between background checks. */
     var interval: Int

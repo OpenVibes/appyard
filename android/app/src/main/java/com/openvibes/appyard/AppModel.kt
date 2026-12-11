@@ -6,6 +6,8 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -15,7 +17,14 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.io.IOException
 
-enum class Tab { Store, Updates, Settings }
+enum class Tab { Apps, Search, Updates, You }
+
+/** Something opened on top of the tabs. */
+sealed interface Page {
+    data class OneApp(val pkg: String) : Page
+    data class Category(val name: String) : Page
+    data class Developer(val name: String) : Page
+}
 
 /** What's happening to an app right now. A null progress means waiting (for Android or the user). */
 data class Work(val label: String, val progress: Float?)
@@ -32,8 +41,14 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     var installed by mutableStateOf<Map<String, Installed>>(emptyMap())
     var loading by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
-    var tab by mutableStateOf(Tab.Store)
-    var open by mutableStateOf<String?>(null)
+    var tab by mutableStateOf(Tab.Apps)
+
+    /** Which part of the Apps tab: For you, Top charts or Categories. */
+    var section by mutableIntStateOf(0)
+    var chart by mutableStateOf(Chart.Trending)
+    var query by mutableStateOf("")
+    val pages = mutableStateListOf<Page>()
+    val reviews = mutableStateMapOf<String, Reviews>()
     val versions = mutableStateMapOf<String, List<Version>>()
     val work = mutableStateMapOf<String, Work>()
     var replace by mutableStateOf<Replace?>(null)
@@ -45,6 +60,9 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     init { Installer.tidy(app) }
 
     var beta by mutableStateOf(session.beta)
+        private set
+
+    var theme by mutableStateOf(session.theme)
         private set
 
     val updates get() = pendingUpdates(apps.orEmpty(), installed, beta, sdk)
@@ -76,9 +94,11 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         Notices.clear(app)
         signedIn = false
         apps = null
-        open = null
-        tab = Tab.Store
+        pages.clear()
+        tab = Tab.Apps
+        query = ""
         versions.clear()
+        reviews.clear()
         message = why
         if (why == null && api != null) viewModelScope.launch { runCatching { api.logout() } }
     }
@@ -111,8 +131,37 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun show(pkg: String) {
-        open = pkg
+        push(Page.OneApp(pkg))
         loadVersions(pkg)
+        loadReviews(pkg)
+    }
+
+    /** Opens a page on top; the one already in front isn't opened twice. */
+    fun push(p: Page) { if (pages.lastOrNull() != p) pages.add(p) }
+
+    fun back() { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }
+
+    /** Ratings are extra: an older server that has none just shows none. */
+    fun loadReviews(pkg: String) = viewModelScope.launch {
+        val api = session.api() ?: return@launch
+        try {
+            reviews[pkg] = api.reviews(pkg)
+        } catch (e: ApiException) {
+            if (e.code == 401) failed(e)
+        }
+    }
+
+    /** Posts a rating, or takes it back when there are no stars. */
+    fun rate(pkg: String, stars: Int, text: String) = viewModelScope.launch {
+        val api = session.api() ?: return@launch
+        try {
+            if (stars == 0) api.unreview(pkg) else api.review(pkg, stars, text)
+            message = if (stars == 0) "Rating removed" else "Thanks for rating it"
+            loadReviews(pkg)
+            apps = api.apps()
+        } catch (e: ApiException) {
+            if (e.code == 401) failed(e) else message = e.message
+        }
     }
 
     fun loadVersions(pkg: String) = viewModelScope.launch {
@@ -237,6 +286,11 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     fun canLaunch(pkg: String) = pkg != app.packageName && app.packageManager.getLaunchIntentForPackage(pkg) != null
 
     // ---------------------------------------------------------------- settings
+
+    fun pickTheme(t: Theme) {
+        session.theme = t
+        theme = t
+    }
 
     fun setBetaVersions(on: Boolean) {
         session.beta = on

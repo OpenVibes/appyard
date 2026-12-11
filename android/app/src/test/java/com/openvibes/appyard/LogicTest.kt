@@ -110,4 +110,46 @@ class LogicTest {
 
     @Test fun readsTheKeyOfEachVersion() =
         assertEquals(keyB, Version.of(JSONObject("""{"code":1,"signer":"$keyB"}""")).signer)
+
+    @Test fun readsTheListing() {
+        val a = StoreApp.of(JSONObject("""{"package":"x","label":"X","signer":"","latest":null,"icon_sha":null,"developer":"Maker","category":"Tools","banner_sha":"b1",
+            "featured":true,"accent":"#102030","rating":{"avg":4.5,"count":2},"downloads":7,"trend":1.5,"site_url":"https://x.example","repo_url":""}"""))
+        assertEquals(listOf("Maker", "Tools", "b1", true, "#102030", 4.5, 2, 7, 1.5, "https://x.example"), listOf(a.developer, a.category, a.bannerSha, a.featured, a.accent, a.stars, a.ratings, a.downloads, a.trend, a.site))
+        // an older server says none of it, and an unrated app has no average
+        val old = StoreApp.of(JSONObject("""{"package":"x","label":"X","signer":"","latest":null,"icon_sha":null,"rating":{"avg":null,"count":0}}"""))
+        assertEquals(listOf("", null, 0.0, 0), listOf(old.developer, old.bannerSha, old.stars, old.ratings))
+    }
+
+    @Test fun chartsSort() {
+        val a = app(1, pkg = "a").copy(trend = 1.0, downloads = 9, stars = 4.0, ratings = 1)
+        val b = app(1, pkg = "b").copy(trend = 3.0, downloads = 2, stars = 4.0, ratings = 5)
+        val c = app(1, pkg = "c").copy(trend = 2.0, downloads = 2)
+        val all = listOf(a, b, c)
+        assertEquals("bca", Chart.Trending.of(all).joinToString("") { it.pkg })
+        assertEquals("abc", Chart.Downloads.of(all).joinToString("") { it.pkg })
+        assertEquals("ba", Chart.Rated.of(all).joinToString("") { it.pkg })
+    }
+
+    @Test fun featuredAppsLeadThenTheOnesWithABanner() {
+        val all = listOf(app(1, pkg = "plain"), app(1, pkg = "banner").copy(bannerSha = "x"), app(1, pkg = "featured").copy(featured = true))
+        assertEquals(listOf("featured", "banner", "plain"), lead(all).map { it.pkg })
+    }
+
+    @Test fun searchNeedsEveryWordAndPutsNamesFirst() {
+        val all = listOf(app(1, pkg = "a").copy(label = "Notes", summary = "Write on your server"), app(1, pkg = "b").copy(label = "Server Deck", category = "Tools"), app(1, pkg = "c").copy(label = "Films"))
+        assertEquals(listOf("b", "a"), search(all, "server").map { it.pkg })
+        assertEquals(listOf("b"), search(all, " TOOLS deck ").map { it.pkg })
+        assertEquals(emptyList<String>(), search(all, "  ").map { it.pkg })
+    }
+
+    @Test fun readsRatings() {
+        val r = Reviews.of(JSONObject("""{"avg":4.5,"count":2,"bars":{"5":1,"4":1},"reviews":[{"name":"Sam","stars":5,"text":"Good","updated":2.0,"mine":true}],"mine":null}"""))
+        assertEquals(listOf(4.5, 2, 1, 0, "Good"), listOf(r.avg, r.count, r.bars[5], r.bars[1], r.mine!!.text))
+        assertEquals(0.0, Reviews.of(JSONObject("""{"avg":null,"count":0}""")).avg, 0.0)
+    }
+
+    @Test fun permissionsReadLikeEnglish() {
+        assertEquals("Full network access", permissionName("android.permission.INTERNET"))
+        assertEquals("Some new thing", permissionName("com.example.SOME_NEW_THING"))
+    }
 }
