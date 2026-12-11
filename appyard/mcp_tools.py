@@ -61,6 +61,13 @@ class McpAuth:
             _caller.reset(reset)
 
 
+def _decode(b64: str) -> bytes:
+    try:
+        return base64.b64decode(b64, validate=True)
+    except ValueError as e:
+        raise ToolError("image_base64 isn't valid base64.") from e
+
+
 def _when(t: float | None) -> str:
     return dt.datetime.fromtimestamp(t).strftime("%Y-%m-%d %H:%M") if t else "?"
 
@@ -122,6 +129,9 @@ def create_mcp(fastapi_app: FastAPI) -> tuple[FastMCP, ASGIApp]:
     async def get_app(package: Annotated[str, Field(description="Package name, e.g. com.example.app")]) -> str:
         a = await run(store().app_for, reader(), package)
         return "\n".join([f"# {a['label']}", f"- package: `{a['package']}`", f"- summary: {a['summary'] or '(none)'}",
+                          f"- developer: {a['developer'] or '(none)'}", f"- category: {a['category'] or '(none)'}",
+                          f"- banner: {'yes' if a['banner_sha'] else 'none yet'}, {len(a['shots'])} screenshots",
+                          f"- downloads: {a['downloads']}, rating: {a['rating']['avg'] or 'none yet'}",
                           f"- visibility: {a['visibility']}", f"- signing key (SHA-256): `{a['signer']}`",
                           f"- latest: {_ver(a['latest']) if a['latest'] else 'none'}",
                           f"- beta: {_ver(a['latest_beta']) if a['latest_beta'] else 'none'}", "", a["description"]])
@@ -158,17 +168,19 @@ def create_mcp(fastapi_app: FastAPI) -> tuple[FastMCP, ASGIApp]:
 
         return published(await run(work))
 
-    @mcp.tool(description="Change an app's name, one-line summary, description (Markdown), links, or who can see it "
-                          "(visibility: everyone or admins).")
+    @mcp.tool(description="Change an app's name, one-line summary, description (Markdown), developer, category (such as "
+                          "Productivity, Tools, Entertainment or Developer tools), links, whether it leads the banners on "
+                          "the home page (featured), or who can see it (visibility: everyone or admins).")
     async def update_listing(package: str, label: str | None = None, summary: str | None = None,
                              description: str | None = None, repo_url: str | None = None, site_url: str | None = None,
-                             visibility: str | None = None) -> str:
+                             visibility: str | None = None, developer: str | None = None, category: str | None = None,
+                             featured: bool | None = None) -> str:
         user = writer()
 
         def work() -> None:
             s = store()
             s.update_listing(package, label=label, summary=summary, description=description, repo_url=repo_url,
-                             site_url=site_url)
+                             site_url=site_url, developer=developer, category=category, featured=featured)
             if visibility:
                 if visibility not in ("everyone", "admins"):
                     raise ToolError("visibility must be everyone or admins here; choose people in the web app.")
@@ -184,15 +196,50 @@ def create_mcp(fastapi_app: FastAPI) -> tuple[FastMCP, ASGIApp]:
         if svg:
             data, name = svg.encode(), "icon.svg"
         elif image_base64:
-            try:
-                data, name = base64.b64decode(image_base64, validate=True), "icon.png"
-            except ValueError as e:
-                raise ToolError("image_base64 isn't valid base64.") from e
+            data, name = _decode(image_base64), "icon.png"
         else:
             raise ToolError("Give svg or image_base64.")
         await run(store().set_icon, package, data, name)
         store().log("icon.set", package, user_id=user["id"], via="mcp")
         return f"New icon set for `{package}`."
+
+    @mcp.tool(description="Set an app's banner: the wide picture at the top of its page and on the home page. A base64-encoded "
+                          "PNG, JPEG or WebP, 1536x750 or the same shape; or an SVG with that viewBox (shapes only, as text "
+                          "isn't drawn). For big files use curl instead: PUT /api/v1/apps/<package>/banner with the API key as "
+                          "a bearer token and the picture in the form field 'file'.")
+    async def set_banner(package: str, image_base64: str | None = None, svg: str | None = None) -> str:
+        user = writer()
+        if svg:
+            data, name = svg.encode(), "banner.svg"
+        elif image_base64:
+            data, name = _decode(image_base64), "banner.png"
+        else:
+            raise ToolError("Give image_base64 or svg.")
+        await run(store().set_banner, package, data, name)
+        store().log("banner.set", package, user_id=user["id"], via="mcp")
+        return f"New banner set for `{package}`."
+
+    @mcp.tool(description="Add a screenshot to an app (up to 8), as a base64-encoded PNG, JPEG or WebP. For big files use curl "
+                          "instead: POST /api/v1/apps/<package>/shots with the API key as a bearer token and the picture in "
+                          "the form field 'file'.")
+    async def add_screenshot(package: str, image_base64: str) -> str:
+        writer()
+        sha = await run(store().add_shot, package, _decode(image_base64))
+        return f"Added screenshot `{sha}` to `{package}`."
+
+    @mcp.tool(description="Remove a screenshot from an app, or all of them when no sha is given.")
+    async def remove_screenshot(package: str, sha: str | None = None) -> str:
+        user = writer()
+
+        def work() -> int:
+            s = store()
+            shas = [sha] if sha else s.app_for(user, package)["shots"]
+            for x in shas:
+                s.remove_shot(package, x)
+            return len(shas)
+
+        n = await run(work)
+        return f"Removed {n} screenshot{'' if n == 1 else 's'} from `{package}`."
 
     @mcp.tool(description="Replace a version's release notes.")
     async def set_release_notes(package: str, code: Annotated[int, Field(description="versionCode")], notes: str) -> str:

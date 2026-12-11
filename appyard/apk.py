@@ -7,7 +7,7 @@ import logging
 import re
 import zipfile
 import zlib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from .db import Invalid
@@ -33,6 +33,7 @@ class ApkInfo:
     size: int
     sha256: str
     icon_png: bytes | None
+    permissions: list[str] = field(default_factory=list)
 
 
 def _quiet() -> None:
@@ -58,6 +59,19 @@ def _int(v: object, default: int = 0) -> int:
         return int(str(v))
     except (TypeError, ValueError):
         return default
+
+
+def _permissions(a: object) -> list[str]:
+    # an app's own "…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" is plumbing, not something it asks for
+    return sorted({p for p in a.get_permissions() if not p.endswith("DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")})  # type: ignore[attr-defined]
+
+
+def read_permissions(path: Path) -> list[str]:
+    """What a published APK asks for, for versions that were published before the store noted it."""
+    _quiet()
+    from androguard.core.apk import APK
+
+    return _permissions(APK(str(path)))
 
 
 def inspect_apk(path: Path) -> ApkInfo:
@@ -111,4 +125,5 @@ def inspect_apk(path: Path) -> ApkInfo:
         min_sdk=_int(a.get_min_sdk_version()), target_sdk=_int(a.get_target_sdk_version()),
         label=str(a.get_app_name() or package), signer=hashlib.sha256(certs[0]).hexdigest(),
         size=path.stat().st_size, sha256=file_sha256(path), icon_png=icon,
+        permissions=_permissions(a),
     )

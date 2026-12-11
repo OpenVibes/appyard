@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import AsyncIterator
@@ -36,6 +37,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(a: FastAPI) -> AsyncIterator[None]:
         a.state.store.purge_trash()
         recover_uploads(a.state.store)
+        threading.Thread(target=a.state.store.fill_permissions, daemon=True).start()
         async with a.state.mcp.session_manager.run():
             yield
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import math
 import secrets
 import shutil
 import threading
@@ -11,15 +12,16 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import icons
-from .apk import ApkInfo, BadApk, inspect_apk
+from . import icons, pictures
+from .apk import ApkInfo, BadApk, inspect_apk, read_permissions
 from .db import DB, Conflict, Invalid, NotFound, TooLarge, jdump, jload, now
 from .deps import is_admin
 
 TRASH_DAYS = 30
 VISIBILITY = ("everyone", "admins", "chosen")
 CHANNELS = ("stable", "beta")
-LISTING_FIELDS = ("label", "summary", "description", "repo_url", "site_url")
+LISTING_FIELDS = ("label", "summary", "description", "repo_url", "site_url", "developer", "category")
+DAY = 86400
 
 
 def _short(fp: str) -> str:
@@ -34,10 +36,12 @@ class Store:
         self.apks_dir = self.data / "apks"
         self.icons_dir = self.data / "icons"
         self.shots_dir = self.data / "shots"
+        self.banners_dir = self.data / "banners"
         self.incoming = self.data / "incoming"
         self.trash_dir = self.data / "trash"
         self._publishing = threading.RLock()  # one publish, delete or undo at a time
-        for d in (self.apks_dir, self.icons_dir, self.shots_dir, self.incoming, self.trash_dir):
+        self._accents: dict[str, str] = {}
+        for d in (self.apks_dir, self.icons_dir, self.shots_dir, self.banners_dir, self.incoming, self.trash_dir):
             d.mkdir(parents=True, exist_ok=True)
 
     # ------------------------------------------------------------------ activity
@@ -79,6 +83,9 @@ class Store:
                                 self._insert("app_access", {"package": u["app"]["package"], "user_id": uid})
                         for s in u["shots"]:
                             self._insert("shots", s)
+                        for r in u.get("reviews", []):
+                            if self.db.one("SELECT 1 FROM users WHERE id=?", (r["user_id"],)):
+                                self._insert("reviews", r)
                     for v in u["versions"]:
                         r = v["row"]
                         self._insert("versions", r)
@@ -193,9 +200,9 @@ class Store:
                 if reset:
                     self.db.x("UPDATE apps SET signer=? WHERE package=?", (info.signer, info.package))
             self.db.x("INSERT INTO versions(id, package, code, name, min_sdk, target_sdk, size, sha256, signer, notes, "
-                      "channel, by_user, via, created) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                      "channel, by_user, via, created, permissions) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                       (vid, info.package, info.code, info.name, info.min_sdk, info.target_sdk, info.size, info.sha256,
-                       info.signer, notes, channel, user_id, via, now()))
+                       info.signer, notes, channel, user_id, via, now(), jdump(info.permissions)))
             shutil.copy(path, dst)
         if reset:
             self.log("signer.reset", info.package, f"{_short(app['signer'])} → {_short(info.signer)}",
@@ -239,8 +246,10 @@ class Store:
 
     @staticmethod
     def _version_out(v: dict[str, Any]) -> dict[str, Any]:
-        return {k: v[k] for k in ("id", "package", "code", "name", "min_sdk", "target_sdk", "size", "sha256", "signer",
-                                  "notes", "channel", "state", "via", "created")}
+        out = {k: v[k] for k in ("id", "package", "code", "name", "min_sdk", "target_sdk", "size", "sha256", "signer",
+                                 "notes", "channel", "state", "via", "created")}
+        out["permissions"] = jload(v["permissions"], [])
+        return out
 
     def _visible(self, user: dict[str, Any], app: dict[str, Any]) -> bool:
         if is_admin(user) or app["visibility"] == "everyone":
@@ -256,12 +265,79 @@ class Store:
 
     def _app_out(self, app: dict[str, Any]) -> dict[str, Any]:
         out = {k: app[k] for k in ("package", "label", "summary", "description", "icon_sha", "signer", "visibility",
-                                   "repo_url", "site_url", "created", "updated")}
+                                   "repo_url", "site_url", "created", "updated", "developer", "category", "banner_sha")}
+        out["featured"] = bool(app["featured"])
+        out["accent"] = self._accent(app["icon_sha"])
+        out["rating"] = self._rating(app["package"])
+        out["downloads"] = self.db.val("SELECT COUNT(*) FROM downloads WHERE package=?", (app["package"],), 0)
         out["latest"] = self._latest(app["package"])
         beta = self._latest(app["package"], include_beta=True)
         out["latest_beta"] = beta if beta and beta["channel"] == "beta" else None
         out["shots"] = [r["sha"] for r in self.db.q("SELECT sha FROM shots WHERE package=? ORDER BY n", (app["package"],))]
+        out["trend"] = self._trend(app["package"], out["latest"] or out["latest_beta"])
         return out
+
+    def _accent(self, icon_sha: str | None) -> str:
+        if not icon_sha:
+            return pictures.DEFAULT_ACCENT
+        if icon_sha not in self._accents:
+            f = self.icons_dir / f"{icon_sha}.png"
+            self._accents[icon_sha] = pictures.accent(f.read_bytes()) if f.exists() else pictures.DEFAULT_ACCENT
+        return self._accents[icon_sha]
+
+    def _rating(self, package: str) -> dict[str, Any]:
+        r = self.db.one("SELECT AVG(stars) AS avg, COUNT(*) AS n FROM reviews WHERE package=?", (package,))
+        return {"avg": round(r["avg"], 1) if r and r["avg"] else None, "count": r["n"] if r else 0}
+
+    def _trend(self, package: str, latest: dict[str, Any] | None) -> float:
+        """How lively an app is: its downloads in the last two weeks, newer ones counting more, plus a
+        nudge for a fresh release so that new work shows up before anyone has downloaded it."""
+        t = now()
+        got = sum(math.exp(-(t - r["at"]) / (5 * DAY)) for r in
+                  self.db.q("SELECT at FROM downloads WHERE package=? AND at > ?", (package, t - 14 * DAY)))
+        fresh = 1.5 * math.exp(-max(0.0, t - latest["created"]) / (7 * DAY)) if latest else 0.0
+        return round(got + fresh, 3)
+
+    def count_download(self, user_id: str, package: str, code: int) -> None:
+        """One per person, version and ten minutes: a download that's resumed or retried isn't two."""
+        if not self.db.one("SELECT 1 FROM downloads WHERE package=? AND code=? AND user_id=? AND at > ?",
+                           (package, code, user_id, now() - 600)):
+            self.db.x("INSERT INTO downloads(package, code, user_id, at) VALUES(?,?,?,?)", (package, code, user_id, now()))
+
+    def fill_permissions(self) -> int:
+        """Reads the permissions of versions published before the store kept them."""
+        n = 0
+        for v in self.db.q("SELECT id, package, code, sha256 FROM versions WHERE permissions IS NULL"):
+            try:
+                perms = read_permissions(self.apk_file(v["package"], v["code"], v["sha256"]))
+            except Exception:
+                perms = []
+            self.db.x("UPDATE versions SET permissions=? WHERE id=?", (jdump(perms), v["id"]))
+            n += 1
+        return n
+
+    # ------------------------------------------------------------------ ratings
+
+    def reviews(self, user: dict[str, Any], package: str) -> dict[str, Any]:
+        self.app_for(user, package)
+        rows = self.db.q("SELECT r.*, u.name FROM reviews r JOIN users u ON u.id=r.user_id WHERE r.package=? "
+                         "ORDER BY r.updated DESC", (package,))
+        bars = {str(s): sum(r["stars"] == s for r in rows) for s in range(5, 0, -1)}
+        out = [{"name": r["name"] or "Someone", "stars": r["stars"], "text": r["text"], "updated": r["updated"],
+                "mine": r["user_id"] == user["id"]} for r in rows]
+        return {**self._rating(package), "bars": bars, "reviews": out, "mine": next((r for r in out if r["mine"]), None)}
+
+    def review(self, user: dict[str, Any], package: str, stars: int, text: str = "") -> None:
+        self.app_for(user, package)
+        if not 1 <= stars <= 5:
+            raise Invalid("Give it 1 to 5 stars.")
+        self.db.x("INSERT INTO reviews(package, user_id, stars, text, updated) VALUES(?,?,?,?,?) "
+                  "ON CONFLICT(package, user_id) DO UPDATE SET stars=excluded.stars, text=excluded.text, updated=excluded.updated",
+                  (package, user["id"], stars, text.strip()[:2000], now()))
+
+    def unreview(self, user: dict[str, Any], package: str) -> None:
+        self.app_for(user, package)
+        self.db.x("DELETE FROM reviews WHERE package=? AND user_id=?", (package, user["id"]))
 
     def apps_for(self, user: dict[str, Any]) -> list[dict[str, Any]]:
         return [self._app_out(a) for a in self.db.q("SELECT * FROM apps ORDER BY label COLLATE NOCASE")
@@ -309,7 +385,9 @@ class Store:
 
     def update_listing(self, package: str, **fields: Any) -> None:
         self._app(package)
-        sets = {k: str(v).strip() for k, v in fields.items() if k in LISTING_FIELDS and v is not None}
+        sets: dict[str, Any] = {k: str(v).strip() for k, v in fields.items() if k in LISTING_FIELDS and v is not None}
+        if fields.get("featured") is not None:
+            sets["featured"] = 1 if fields["featured"] else 0
         if not sets:
             return
         if "label" in sets and not sets["label"]:
@@ -322,6 +400,18 @@ class Store:
         sha = self._save_icon(icons.from_upload(data, filename))
         self.db.x("UPDATE apps SET icon_sha=?, updated=? WHERE package=?", (sha, now(), package))
         return sha
+
+    def set_banner(self, package: str, data: bytes, filename: str = "") -> str:
+        self._app(package)
+        jpg = pictures.banner(data, filename)
+        sha = hashlib.sha256(jpg).hexdigest()[:24]
+        (self.banners_dir / f"{sha}.jpg").write_bytes(jpg)
+        self.db.x("UPDATE apps SET banner_sha=?, updated=? WHERE package=?", (sha, now(), package))
+        return sha
+
+    def clear_banner(self, package: str) -> None:
+        self._app(package)
+        self.db.x("UPDATE apps SET banner_sha=NULL, updated=? WHERE package=?", (now(), package))
 
     def set_access(self, package: str, visibility: str, user_ids: list[str]) -> None:
         self._app(package)
@@ -358,6 +448,7 @@ class Store:
             "app": self._app(package), "versions": [],
             "access": [r["user_id"] for r in self.db.q("SELECT user_id FROM app_access WHERE package=?", (package,))],
             "shots": self.db.q("SELECT * FROM shots WHERE package=?", (package,)),
+            "reviews": self.db.q("SELECT * FROM reviews WHERE package=?", (package,)),
         }
         for code in codes:
             row = self.db.one("SELECT * FROM versions WHERE package=? AND code=?", (package, code))
@@ -402,25 +493,17 @@ class Store:
     # ------------------------------------------------------------------ screenshots
 
     def add_shot(self, package: str, data: bytes) -> str:
-        from PIL import Image
-        import io
-
         self._app(package)
         count = self.db.val("SELECT COUNT(*) FROM shots WHERE package=?", (package,), 0)
         if count >= 8:
             raise Invalid("An app can have up to 8 screenshots.")
-        try:
-            im = Image.open(io.BytesIO(data))
-            im.load()
-        except Exception as e:
-            raise Invalid("That file isn't a picture (use PNG, JPEG or WebP).") from e
-        im.thumbnail((1600, 1600))
-        out = io.BytesIO()
-        im.convert("RGB").save(out, "JPEG", quality=85)
-        sha = hashlib.sha256(out.getvalue()).hexdigest()[:24]
+        jpg = pictures.screenshot(data)
+        sha = hashlib.sha256(jpg).hexdigest()[:24]
+        if self.db.one("SELECT 1 FROM shots WHERE package=? AND sha=?", (package, sha)):
+            return sha
         d = self.shots_dir / package
         d.mkdir(parents=True, exist_ok=True)
-        (d / f"{sha}.jpg").write_bytes(out.getvalue())
+        (d / f"{sha}.jpg").write_bytes(jpg)
         n = self.db.val("SELECT MAX(n) FROM shots WHERE package=?", (package,), -1) + 1
         self.db.x("INSERT INTO shots(package, n, sha) VALUES(?,?,?)", (package, n, sha))
         return sha
@@ -429,6 +512,15 @@ class Store:
         if not self.db.x("DELETE FROM shots WHERE package=? AND sha=?", (package, sha)).rowcount:
             raise NotFound("No such screenshot.")
         (self.shots_dir / package / f"{sha}.jpg").unlink(missing_ok=True)
+
+    def order_shots(self, package: str, shas: list[str]) -> None:
+        with self.db.tx():
+            have = [r["sha"] for r in self.db.q("SELECT sha FROM shots WHERE package=? ORDER BY n", (package,))]
+            if sorted(have) != sorted(shas):
+                raise Invalid("List every screenshot of the app once.")
+            self.db.x("DELETE FROM shots WHERE package=?", (package,))
+            for n, sha in enumerate(shas):
+                self.db.x("INSERT INTO shots(package, n, sha) VALUES(?,?,?)", (package, n, sha))
 
     # ------------------------------------------------------------------ storage
 
@@ -441,7 +533,7 @@ class Store:
                  "bytes": size(self.apks_dir / a["package"])}
                 for a in self.db.q("SELECT package, label FROM apps ORDER BY label COLLATE NOCASE")]
         usage = shutil.disk_usage(self.data)
-        return {"apks": size(self.apks_dir), "icons": size(self.icons_dir), "shots": size(self.shots_dir),
+        return {"apks": size(self.apks_dir), "icons": size(self.icons_dir), "shots": size(self.shots_dir), "banners": size(self.banners_dir),
                 "trash": size(self.trash_dir), "database": (self.data / "appyard.sqlite").stat().st_size
                 if (self.data / "appyard.sqlite").exists() else 0,
                 "apps": apps, "disk": {"total": usage.total, "free": usage.free}}

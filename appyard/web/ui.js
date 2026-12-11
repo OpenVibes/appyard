@@ -1,3 +1,5 @@
+import { icon } from "./icons.js";
+
 // Small DOM helpers. Text is always set as text, never as HTML.
 export function h(tag, props = {}, ...kids) {
   const el = document.createElement(tag);
@@ -38,6 +40,7 @@ export function ago(sec) {
   if (a < 86400 * 30) return rtf.format(Math.round(d / 86400), "day");
   return new Date(sec * 1000).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
+export const day = (sec) => new Date(sec * 1000).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 export const date = (sec) => new Date(sec * 1000).toLocaleString();
 const SDK = { 21: "5", 22: "5.1", 23: "6", 24: "7", 25: "7.1", 26: "8", 27: "8.1", 28: "9", 29: "10", 30: "11", 31: "12", 32: "12L", 33: "13", 34: "14", 35: "15", 36: "16", 37: "17" };
 export const android = (sdk) => (sdk ? `Android ${SDK[sdk] || "SDK " + sdk}+` : "");
@@ -84,7 +87,7 @@ export function dialog(title, body, actions = []) {
   const d = h("dialog", { class: "dlg", "aria-label": title });
   const close = () => d.close();
   d.append(h("form", { method: "dialog", class: "dlg-in", onsubmit: (e) => e.preventDefault() },
-    h("header", {}, h("h2", {}, title), h("button", { type: "button", class: "x", "aria-label": "Close", onclick: close }, "✕")),
+    h("header", {}, h("h2", {}, title), h("button", { type: "button", class: "x", "aria-label": "Close", onclick: close }, icon("close", 20))),
     h("div", { class: "dlg-body" }, body),
     actions.length ? h("footer", {}, actions.map((a) => h("button", {
       type: a.primary ? "submit" : "button", class: "btn " + (a.primary ? "primary" : a.danger ? "danger" : ""),
@@ -104,4 +107,4 @@ export const confirmBox = (title, text, label, run) =>
 export function field(label, input, hint) {
   return h("label", { class: "field" }, h("span", {}, label), input, hint ? h("small", {}, hint) : null);
 }
-export const empty = (title, text, ...more) => h("div", { class: "empty" }, h("img", { src: "icon.svg", alt: "", width: 56, height: 56 }), h("h2", {}, title), h("p", {}, text), ...more);
+export const empty = (title, text, ...more) => h("div", { class: "empty" }, h("img", { src: "icon.svg", alt: "", width: 56, height: 56 }), h("h1", {}, title), h("p", {}, text), ...more);

@@ -49,7 +49,7 @@ class Guard:
         if path not in OPEN and not state.auth.check(bearer or r.cookies.get(COOKIE), client_ip(r)):
             return say(401, "unauthorized", "Sign in first.")
         cap = state.store.max_apk + SMALL if path == "/api/v1/upload" else \
-            PICTURES if path.endswith(("/icon", "/shots")) else SMALL
+            PICTURES if path.endswith(("/icon", "/banner", "/shots")) else SMALL
         length = r.headers.get("content-length")
         if length is None and r.headers.get("transfer-encoding"):
             return say(411, "length_required", "Send a Content-Length.")

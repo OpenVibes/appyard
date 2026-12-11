@@ -49,7 +49,7 @@ function item(file) {
       try {
         const v = await api.post(`/uploads/${id}/finish`, { notes: notes.value, channel: beta.checked ? "beta" : "stable", force_signer: force.checked });
         toast(`${i.label} ${v.name} is in the store`, "good");
-        box.replaceChildren(h("div", { class: "up-app" }, h("img", { class: "icon", src: i.icon, alt: "", width: 40, height: 40 }), h("div", {}, h("strong", {}, i.label), " ", h("span", { class: "dim" }, v.name)), h("a", { class: "btn small", href: "#/app/" + i.package }, "Open")));
+        box.replaceChildren(h("div", { class: "up-app" }, h("img", { class: "icon", src: i.icon, alt: "", width: 40, height: 40 }), h("div", {}, h("strong", {}, i.label), " ", h("span", { class: "dim" }, v.name), i.status === "new" ? h("div", { class: "dim small" }, "Open it to add a banner, screenshots and a description.") : null), h("a", { class: "btn small", href: "#/app/" + i.package }, "Open")));
       } catch (e) { oops(e); btn.disabled = false; }
     }
   }

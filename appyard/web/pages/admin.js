@@ -4,7 +4,7 @@ import { render, state } from "../app.js";
 
 export async function adminPage() {
   const [users, invites, st] = await Promise.all([api.get("/users"), api.get("/invites"), api.get("/storage")]);
-  const used = st.apks + st.icons + st.shots + st.trash + st.database, max = Math.max(1, ...st.apps.map((a) => a.bytes));
+  const used = st.apks + st.icons + st.shots + (st.banners || 0) + st.trash + st.database, max = Math.max(1, ...st.apps.map((a) => a.bytes));
   return h("div", { class: "page narrow" }, h("h1", {}, "Admin"),
     h("section", {}, h("div", { class: "head" }, h("h2", {}, "People"), h("button", { class: "btn small", onclick: inviteBox }, "Invite someone")),
       h("ul", { class: "rows" }, users.map(person), invites.map((i) => h("li", {}, h("div", {}, i.email || "Anyone with the link", h("div", { class: "dim small" }, `Invited as ${i.role}, expires ${ago(i.expires)}`)),

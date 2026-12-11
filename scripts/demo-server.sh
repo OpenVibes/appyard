@@ -20,9 +20,10 @@ up alpha-2.apk $'- **Tables** you edit cell by cell\n- Faster search\n- Fixed th
 up alpha-3.apk 'Trying out a new editor.' beta
 up beta-1.apk 'Every station, one tap.'
 up gamma-1.apk $'- World clock\n- Alarms'
-edit com.example.alpha '{"summary":"Notes that work offline","description":"Plain notes that **sync** through your own server.\n\n- Works offline\n- Search by words or by meaning\n- No account needed"}'
-edit com.example.beta '{"summary":"Internet radio, no ads"}'
-edit com.example.gamma '{"summary":"Clocks and alarms"}'
+edit com.example.alpha '{"summary":"Notes that work offline","developer":"Sam Rivers","category":"Productivity","featured":true,"site_url":"https://example.com/notes","description":"Plain notes that **sync** through your own server.\n\n- Works offline\n- Search by words or by meaning\n- No account needed"}'
+edit com.example.beta '{"summary":"Internet radio, no ads","developer":"Sam Rivers","category":"Entertainment"}'
+edit com.example.gamma '{"summary":"Clocks and alarms","developer":"Sam Rivers","category":"Tools"}'
+curl -fsS -X PUT "${A[@]}" -H 'Content-Type: application/json' "$BASE/api/v1/apps/com.example.alpha/review" -d '{"stars":5,"text":"Opens instantly."}' >/dev/null
 curl -fsS -X PUT "${A[@]}" -H 'Content-Type: application/json' "$BASE/api/v1/apps/com.example.gamma/access" -d '{"visibility":"admins"}' >/dev/null
 echo "ready $BASE  email=demo@example.com  password=$PASS  key=$KEY"
 wait $SRV

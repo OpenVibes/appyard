@@ -2,7 +2,7 @@ import * as api from "../api.js";
 import { ago, date, empty, h, oops, toast } from "../ui.js";
 import { render } from "../app.js";
 
-const WORDS = { "version.publish": "published", "version.delete": "deleted", "version.yank": "stopped offering", "version.unyank": "offered again", "listing.edit": "edited the listing of", "icon.set": "changed the icon of", "access.set": "changed who can see", "signer.reset": "accepted a new signing key for", "app.delete": "removed" };
+const WORDS = { "version.publish": "published", "version.delete": "deleted", "version.yank": "stopped offering", "version.unyank": "offered again", "listing.edit": "edited the listing of", "icon.set": "changed the icon of", "banner.set": "changed the banner of", "banner.clear": "took the banner off", "access.set": "changed who can see", "signer.reset": "accepted a new signing key for", "app.delete": "removed" };
 
 export async function activityPage() {
   const [rows, apps] = await Promise.all([api.get("/activity?limit=200"), api.get("/apps")]);

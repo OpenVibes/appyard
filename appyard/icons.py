@@ -302,21 +302,26 @@ def letter_tile(label: str, size: int = SIZE) -> bytes:
     return _png(im)
 
 
+def safe_svg(data: bytes, w: int, h: int) -> Image.Image:
+    """Draws an uploaded SVG, refusing anything that could run code or load another file."""
+    svg = data.decode("utf-8", "replace").strip()
+    if len(data) > MAX_SVG:
+        raise IconError(f"Keep the SVG under {MAX_SVG // 1000} KB.")
+    bad = SVG_BLOCKED.search(svg)
+    if bad:
+        raise IconError("Pictures are drawn with shapes and paths only: no scripts, <image>, <foreignObject> or "
+                        f"links to other files (found {bad.group(0)[:30]!r}).")
+    try:
+        return _svg_png(svg, w, h)
+    except Exception as e:
+        raise IconError(f"That SVG couldn't be drawn: {str(e)[:200]}") from e
+
+
 def from_upload(data: bytes, filename: str = "") -> bytes:
     """An uploaded PNG, JPEG, WebP or SVG → a SIZE×SIZE PNG."""
     head = data[:2000].lstrip().lower()
     if filename.lower().endswith(".svg") or head.startswith((b"<svg", b"<?xml")):
-        svg = data.decode("utf-8", "replace").strip()
-        if len(data) > MAX_SVG:
-            raise IconError(f"Keep an icon's SVG under {MAX_SVG // 1000} KB.")
-        bad = SVG_BLOCKED.search(svg)
-        if bad:
-            raise IconError("Icons are drawn with shapes and paths only: no scripts, <image>, <foreignObject> or "
-                            f"links to other files (found {bad.group(0)[:30]!r}).")
-        try:
-            return _png(_square(_svg_png(svg, SIZE)))
-        except Exception as e:
-            raise IconError(f"That SVG couldn't be drawn: {str(e)[:200]}") from e
+        return _png(_square(safe_svg(data, SIZE, SIZE)))
     try:
         im = Image.open(io.BytesIO(data))
         im.load()

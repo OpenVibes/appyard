@@ -10,7 +10,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
@@ -61,7 +61,11 @@ CREATE TABLE IF NOT EXISTS apps(
   visibility TEXT NOT NULL DEFAULT 'everyone',  -- everyone | admins | chosen
   repo_url TEXT NOT NULL DEFAULT '',
   site_url TEXT NOT NULL DEFAULT '',
-  created REAL, updated REAL
+  created REAL, updated REAL,
+  developer TEXT NOT NULL DEFAULT '',
+  category TEXT NOT NULL DEFAULT '',
+  banner_sha TEXT,
+  featured INTEGER NOT NULL DEFAULT 0           -- shown first in the banners on the home page
 );
 
 CREATE TABLE IF NOT EXISTS app_access(
@@ -84,6 +88,7 @@ CREATE TABLE IF NOT EXISTS versions(
   state TEXT NOT NULL DEFAULT 'live',           -- live | yanked
   by_user TEXT, via TEXT NOT NULL DEFAULT 'web',
   created REAL,
+  permissions TEXT,                             -- JSON list; NULL until it has been read from the APK
   UNIQUE(package, code)
 );
 
@@ -92,6 +97,21 @@ CREATE TABLE IF NOT EXISTS shots(
   n INTEGER NOT NULL,
   sha TEXT NOT NULL,
   PRIMARY KEY(package, n)
+);
+
+-- no foreign key on package: the counts outlive a delete, so undo brings them back too
+CREATE TABLE IF NOT EXISTS downloads(
+  package TEXT NOT NULL, code INTEGER NOT NULL, user_id TEXT NOT NULL, at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS downloads_app ON downloads(package, at);
+
+CREATE TABLE IF NOT EXISTS reviews(
+  package TEXT NOT NULL REFERENCES apps(package) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  stars INTEGER NOT NULL,
+  text TEXT NOT NULL DEFAULT '',
+  updated REAL NOT NULL,
+  PRIMARY KEY(package, user_id)
 );
 
 CREATE TABLE IF NOT EXISTS uploads(
@@ -114,6 +134,15 @@ CREATE TABLE IF NOT EXISTS activity(
 );
 CREATE INDEX IF NOT EXISTS activity_at ON activity(at);
 """
+
+# columns that came after the first release: (table, column, definition)
+ADDED = (
+    ("apps", "developer", "TEXT NOT NULL DEFAULT ''"),
+    ("apps", "category", "TEXT NOT NULL DEFAULT ''"),
+    ("apps", "banner_sha", "TEXT"),
+    ("apps", "featured", "INTEGER NOT NULL DEFAULT 0"),
+    ("versions", "permissions", "TEXT"),
+)
 
 
 class AppYardError(Exception):
@@ -182,6 +211,9 @@ class DB:
         c = sqlite3.connect(self.path, timeout=30)
         c.execute("PRAGMA journal_mode=WAL")
         c.executescript(SCHEMA)
+        for table, column, ddl in ADDED:
+            if column not in {r[1] for r in c.execute(f"PRAGMA table_info({table})")}:
+                c.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
         c.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('schema', ?)", (str(SCHEMA_VERSION),))
         c.commit()
         c.close()

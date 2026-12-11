@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
 from .db import Invalid, NotFound, TooLarge
-from .deps import current_user, require_admin
+from .deps import current_user, require_admin, require_write
 from .store import Store
 
 router = APIRouter()
@@ -22,6 +22,18 @@ class ListingPatch(BaseModel):
     description: str | None = None
     repo_url: str | None = None
     site_url: str | None = None
+    developer: str | None = None
+    category: str | None = None
+    featured: bool | None = None
+
+
+class ReviewIn(BaseModel):
+    stars: int
+    text: str = ""
+
+
+class OrderIn(BaseModel):
+    shots: list[str]
 
 
 class AccessIn(BaseModel):
@@ -103,6 +115,48 @@ def set_icon(package: str, request: Request, file: UploadFile = File(...), user:
     return {"icon_sha": sha}
 
 
+@router.put(API + "/apps/{package}/banner")
+def set_banner(package: str, request: Request, file: UploadFile = File(...), user: dict = Depends(require_admin)) -> dict:
+    data = file.file.read(15 * 1024 * 1024 + 1)
+    if len(data) > 15 * 1024 * 1024:
+        raise TooLarge("Keep banners under 15 MB.")
+    sha = _store(request).set_banner(package, data, file.filename or "")
+    _store(request).log("banner.set", package, user_id=user["id"])
+    return {"banner_sha": sha}
+
+
+@router.delete(API + "/apps/{package}/banner")
+def clear_banner(package: str, request: Request, user: dict = Depends(require_admin)) -> dict:
+    _store(request).clear_banner(package)
+    _store(request).log("banner.clear", package, user_id=user["id"])
+    return {"ok": True}
+
+
+@router.put(API + "/apps/{package}/shots/order")
+def order_shots(package: str, body: OrderIn, request: Request, _: dict = Depends(require_admin)) -> dict:
+    _store(request).order_shots(package, body.shots)
+    return {"ok": True}
+
+
+# ------------------------------------------------------------------ ratings
+
+@router.get(API + "/apps/{package}/reviews")
+def reviews(package: str, request: Request, user: dict = Depends(current_user)) -> dict:
+    return _store(request).reviews(user, package)
+
+
+@router.put(API + "/apps/{package}/review")
+def review(package: str, body: ReviewIn, request: Request, user: dict = Depends(require_write)) -> dict:
+    _store(request).review(user, package, body.stars, body.text)
+    return _store(request).reviews(user, package)
+
+
+@router.delete(API + "/apps/{package}/review")
+def unreview(package: str, request: Request, user: dict = Depends(require_write)) -> dict:
+    _store(request).unreview(user, package)
+    return _store(request).reviews(user, package)
+
+
 @router.put(API + "/apps/{package}/access")
 def set_access(package: str, body: AccessIn, request: Request, user: dict = Depends(require_admin)) -> dict:
     _store(request).set_access(package, body.visibility, body.users)
@@ -179,6 +233,8 @@ def download(token: str, name: str, request: Request) -> FileResponse:
     path = s.apk_path(package, code)
     if not path.exists():
         raise NotFound("The file for this version is missing.")
+    if request.headers.get("range", "bytes=0-").startswith("bytes=0-"):  # not a resumed or chunked one
+        s.count_download(user["id"], package, code)
     label = "".join(c for c in app["label"] if c.isalnum() or c in "-_") or package
     return FileResponse(path, media_type="application/vnd.android.package-archive",
                         filename=f"{label}-{v['name']}.apk")
@@ -192,6 +248,14 @@ def icon(sha: str, request: Request) -> FileResponse:
     if not sha.isalnum() or not p.exists():
         raise NotFound("No such icon.")
     return FileResponse(p, media_type="image/png", headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
+
+@router.get(API + "/banners/{sha}.jpg", include_in_schema=False)
+def banner(sha: str, request: Request) -> FileResponse:
+    p = _store(request).banners_dir / f"{sha}.jpg"
+    if not sha.isalnum() or not p.exists():
+        raise NotFound("No such banner.")
+    return FileResponse(p, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
 
 @router.get(API + "/shots/{package}/{sha}.jpg", include_in_schema=False)
