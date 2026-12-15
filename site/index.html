@@ -25,7 +25,7 @@
 
 <header class="nav">
   <a class="logo" href="#main"><img src="assets/icon.svg" alt="" width="32" height="32">AppYard</a>
-  <nav aria-label="Sections"><a href="#features">Features</a><a href="#screens">Screens</a><a href="#how">How it works</a><a href="#install">Install</a></nav>
+  <nav aria-label="Sections"><a href="#film">Film</a><a href="#features">Features</a><a href="#screens">Screens</a><a href="#how">How it works</a><a href="#install">Install</a></nav>
   <a class="gh" href="https://github.com/OpenVibes/appyard"><svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.34c-2.23.48-2.7-1.07-2.7-1.07-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.71 1.23 1.87.87 2.33.67.07-.52.28-.87.5-1.07-1.77-.2-3.64-.89-3.64-3.95 0-.88.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.19c0 .21.15.46.55.38A8 8 0 0 0 8 0z"/></svg>GitHub</a>
 </header>
 
@@ -57,6 +57,31 @@
     <p><span>Kotlin</span><span>Flutter</span><span>React Native</span><span>Godot</span><span>Unity</span><span>Claude Code</span><span>Codex</span><span>any MCP client</span><span>GitHub Releases</span><span>Docker</span><span>Tailscale</span></p>
     <p aria-hidden="true"><span>Kotlin</span><span>Flutter</span><span>React Native</span><span>Godot</span><span>Unity</span><span>Claude Code</span><span>Codex</span><span>any MCP client</span><span>GitHub Releases</span><span>Docker</span><span>Tailscale</span></p>
   </div>
+</section>
+
+<section class="sec film-sec" id="film" aria-label="AppYard launch film">
+  <p class="kicker">Launch film</p>
+  <h2>One minute in the yard.</h2>
+  <figure class="film-slab" id="film-slab">
+    <div class="film-top">
+      <img src="assets/icon.svg" alt="" width="24" height="24">
+      <b>AppYard preview</b>
+      <span class="film-tag">v0.2.0</span>
+      <span class="film-len">01:02</span>
+    </div>
+    <div class="film-box" id="film-box">
+      <video id="film-vid" controls preload="none" playsinline poster="assets/film-poster.jpg" width="1920" height="1080" aria-label="AppYard launch film: sixty-two second music-only product demo">
+        <source src="https://github.com/OpenVibes/appyard/releases/latest/download/AppYard_demo.mp4" type="video/mp4">
+        <a href="https://github.com/OpenVibes/appyard/releases/latest/download/AppYard_demo.mp4">Watch the AppYard launch film (MP4)</a>
+      </video>
+      <button class="film-play" id="film-play" type="button" aria-label="Play AppYard launch film">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M7.5 5.2v13.6a1 1 0 0 0 1.52.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 7.5 5.2Z"/></svg>
+        <span>Play film</span>
+      </button>
+    </div>
+    <figcaption class="caption film-cap">62 seconds, music only · Shot on a demo yard with made-up apps. <a href="https://github.com/OpenVibes/appyard/releases/latest/download/AppYard_demo.mp4">Open MP4</a></figcaption>
+    <p class="film-err" id="film-err" hidden>Couldn’t play inline — <a href="https://github.com/OpenVibes/appyard/releases/latest/download/AppYard_demo.mp4">open AppYard_demo.mp4 directly</a>.</p>
+  </figure>
 </section>
 
 <section class="stats" aria-label="At a glance">

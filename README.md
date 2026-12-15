@@ -18,6 +18,8 @@
   <a href="#security">Security</a>
 </p>
 
+<p align="center"><a href="https://github.com/OpenVibes/appyard/releases/latest/download/AppYard_demo.mp4">Watch the 62-second launch film (MP4)</a></p>
+
 <p align="center">
   <img src="docs/images/phone-home.jpg" width="31%" alt="The store's home on a phone: a banner, trending apps and Install buttons">
   <img src="docs/images/phone-app.jpg" width="31%" alt="An app's page on a phone: banner, ratings, size, version and screenshots">
