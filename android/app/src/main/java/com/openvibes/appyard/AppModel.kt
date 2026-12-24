@@ -11,10 +11,14 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import java.io.IOException
 
 enum class Tab { Apps, Search, Updates, You }
@@ -193,27 +197,35 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     private fun start(a: StoreApp, v: Version, removeFirst: Boolean = false): Job =
         viewModelScope.launch { doInstall(a, v, removeFirst) }.also { running[a.pkg] = it }
 
-    /** Downloads and checks the APK first; only then is an old copy removed, when it has to be. */
+    /**
+     * Downloads and checks the APK first; only then is an old copy removed, when it has to be.
+     * Downloads can overlap, but apps go on one at a time: each waits for the one before to be answered.
+     */
     private suspend fun doInstall(a: StoreApp, v: Version, removeFirst: Boolean) {
         val api = session.api() ?: return
         work[a.pkg] = Work("Starting", null)
         var id: Int? = null
         try {
             id = Installer.prepare(app, a.pkg, api.link(a.pkg, v.code)) { p -> work[a.pkg] = Work("Downloading", p) }
-            if (removeFirst) {
-                work[a.pkg] = Work("Removing", null)
-                val gone = Installer.uninstall(app, a.pkg)
-                rescan()
-                if (gone !is Outcome.Done) {
-                    if (gone is Outcome.Failed) message = "${a.label}: ${gone.why}"
-                    return
+            work[a.pkg] = Work("Waiting", null)
+            // Updating AppYard closes it, so everything else goes first.
+            if (a.pkg == app.packageName) snapshotFlow { work.keys.all { it == a.pkg } }.first { it }
+            Installer.turn.withLock {
+                if (removeFirst) {
+                    work[a.pkg] = Work("Removing", null)
+                    val gone = Installer.uninstall(app, a.pkg)
+                    rescan()
+                    if (gone !is Outcome.Done) {
+                        if (gone is Outcome.Failed) message = "${a.label}: ${gone.why}"
+                        return
+                    }
                 }
+                work[a.pkg] = Work("Installing", null)
+                val session = id
+                id = null  // Android owns it from here
+                val r = Installer.commit(app, a.pkg, session)
+                if (r is Outcome.Failed) message = "${a.label}: ${r.why}"
             }
-            work[a.pkg] = Work("Installing", null)
-            val session = id
-            id = null  // Android owns it from here
-            val r = Installer.commit(app, a.pkg, session)
-            if (r is Outcome.Failed) message = "${a.label}: ${r.why}"
         } catch (e: ApiException) {
             failed(e)
         } catch (e: IOException) {
@@ -240,7 +252,9 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     /** The app is on screen again. */
     fun resumed() {
         rescan()
-        viewModelScope.launch { kotlinx.coroutines.delay(1500); Installer.settle(app) }
+        viewModelScope.launch {
+            for (wait in listOf(1500L, 7500L)) { delay(wait); Installer.settle(app) }
+        }
     }
 
     fun updateAll() {
@@ -248,17 +262,30 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         updatingAll = true
         viewModelScope.launch {
             // AppYard goes last: updating it closes it.
-            for ((a, v) in updates.sortedBy { it.first.pkg == app.packageName }) if (a.pkg !in work) start(a, v).join()
+            for ((a, v) in updates.sortedBy { it.first.pkg == app.packageName }) {
+                // One started by hand in the meantime may be under way or done.
+                if (a.pkg !in work && status(a) is Status.Update) start(a, v).join()
+            }
             updatingAll = false
         }
     }
 
-    fun uninstall(a: StoreApp) = viewModelScope.launch {
-        work[a.pkg] = Work("Removing", null)
-        val r = Installer.uninstall(app, a.pkg)
-        work.remove(a.pkg)
-        rescan()
-        if (r is Outcome.Failed) message = "${a.label}: ${r.why}"
+    fun uninstall(a: StoreApp) {
+        if (a.pkg in work) return
+        work[a.pkg] = Work("Waiting", null)
+        running[a.pkg] = viewModelScope.launch {
+            try {
+                Installer.turn.withLock {
+                    work[a.pkg] = Work("Removing", null)
+                    val r = Installer.uninstall(app, a.pkg)
+                    if (r is Outcome.Failed) message = "${a.label}: ${r.why}"
+                }
+            } finally {
+                rescan()
+                work.remove(a.pkg)
+                running.remove(a.pkg)
+            }
+        }
     }
 
     fun download(a: StoreApp, v: Version) = viewModelScope.launch {

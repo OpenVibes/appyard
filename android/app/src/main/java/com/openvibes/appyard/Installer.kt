@@ -10,10 +10,12 @@ import android.content.IntentSender
 import android.content.pm.PackageInstaller
 import android.os.Build
 import android.os.Environment
+import android.os.SystemClock
 import android.provider.MediaStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.io.OutputStream
@@ -36,9 +38,24 @@ object Installer {
 
     private val waiting = ConcurrentHashMap<String, Waiting>()
 
+    /**
+     * Held from asking Android to install or remove an app until it answers. Its confirm and scan screens can't
+     * share the display: a second one opened over the first leaves a dark page and neither app is installed.
+     */
+    val turn = Mutex()
+
     /** Prompts Android wants shown; kept while the app is in the background, where it may not show them. */
     private val prompts = ConcurrentHashMap<String, Intent>()
     private var front: Activity? = null
+    private var frontSince = 0L
+
+    private class Shown(val prompt: Intent, val at: Long)
+
+    /** The prompt on display for each unanswered install or removal. */
+    private val shown = ConcurrentHashMap<String, Shown>()
+
+    /** How far along Android says a session is: 0.8 until the user accepts it, 0.9 from then on. */
+    private const val ACCEPTED = 0.85f
 
     /**
      * Downloads the APK into an install session and checks its SHA-256. Nothing on the phone changes yet.
@@ -100,6 +117,7 @@ object Installer {
     fun cancel(context: Context, pkg: String) {
         for (key in listOf("install:$pkg", "uninstall:$pkg")) {
             prompts.remove(key)
+            shown.remove(key)
             waiting.remove(key)?.let { w -> w.session?.let { abandon(context, it) }; w.answer.complete(Outcome.Cancelled) }
         }
     }
@@ -111,17 +129,41 @@ object Installer {
 
     fun inFront(activity: Activity) {
         front = activity
-        for (key in prompts.keys.toList()) prompts.remove(key)?.let { runCatching { activity.startActivity(it) } }
+        frontSince = SystemClock.elapsedRealtime()
+        for (key in prompts.keys.toList()) prompts.remove(key)?.let { show(activity, key, it) }
+    }
+
+    private fun show(screen: Activity, key: String, prompt: Intent) {
+        shown[key] = Shown(prompt, SystemClock.elapsedRealtime())
+        runCatching { screen.startActivity(prompt) }
     }
 
     fun inBack(activity: Activity) { if (front === activity) front = null }
 
-    /** Installs whose session is gone without an answer have been cancelled. */
+    /**
+     * Looks after prompts that went away without an answer, which would hold up everything behind them. Coming back
+     * through the launcher icon does that: Android drops the prompt and tells nobody. Call it a moment after the app
+     * is back in front.
+     */
     fun settle(context: Context) {
+        val now = SystemClock.elapsedRealtime()
         for ((key, w) in waiting) {
-            val id = w.session ?: continue
-            if (context.packageManager.packageInstaller.getSessionInfo(id) == null && waiting.remove(key, w)) w.answer.complete(Outcome.Cancelled)
+            val last = shown[key]
+            if (w.session == null) {
+                // Android doesn't say whether a removal was accepted, but one that was takes a second or two.
+                if (last != null && front != null && now - maxOf(frontSince, last.at) > 8000) giveUp(key, w)
+                continue
+            }
+            val info = context.packageManager.packageInstaller.getSessionInfo(w.session)
+            if (info == null) { giveUp(key, w); continue }
+            val screen = front ?: continue
+            if (last != null && now - last.at > 1200 && info.progress < ACCEPTED) show(screen, key, last.prompt)
         }
+    }
+
+    private fun giveUp(key: String, w: Waiting) {
+        shown.remove(key)
+        if (waiting.remove(key, w)) w.answer.complete(Outcome.Cancelled)
     }
 
     /** Saves the APK in the phone's Downloads folder. */
@@ -185,18 +227,22 @@ object Installer {
 
     internal fun answer(context: Context, intent: Intent) {
         val key = intent.getStringExtra("key") ?: return
+        // A late answer about an install that was given up on isn't about the one waiting now.
+        val session = waiting[key]?.session
+        if (session != null && intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, session) != session) return
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             @Suppress("DEPRECATION")
             val confirm: Intent? = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java) else intent.getParcelableExtra(Intent.EXTRA_INTENT)
             if (confirm != null && waiting.containsKey(key)) {
                 val screen = front
-                if (screen != null) screen.startActivity(confirm) else prompts[key] = confirm
+                if (screen != null) show(screen, key, confirm) else prompts[key] = confirm
             }
             return
         }
         val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
         prompts.remove(key)
+        shown.remove(key)
         waiting.remove(key)?.answer?.complete(
             when (status) {
                 PackageInstaller.STATUS_SUCCESS -> Outcome.Done
