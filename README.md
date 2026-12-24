@@ -82,7 +82,9 @@ Every setting is optional. Copy `server/.env.example` to `server/.env` to change
 
 ## The phone app
 
-A native app for Android 10 and later. There's no ready-made APK yet, so build it on a Mac with JDK 21 and the Android SDK:
+A native app for Android 10 and later. **[Download the APK](https://github.com/OpenVibes/appyard/releases/latest/download/AppYard-android.apk)**, install it, enter your server's address and sign in. Upload the same file to your own AppYard, and each later version you upload arrives as an update.
+
+Or build it with your own key, on a Mac with JDK 21 and the Android SDK:
 
 ```bash
 cd android && ./make-key.sh
@@ -92,9 +94,9 @@ cd android && ./make-key.sh
 ./build.sh release
 ```
 
-The first makes your signing key. Keep a copy of it, because every update needs the same one. The APK lands in `android/dist/`. Upload it to your own AppYard, open the store in your phone's browser and install it; from then on it updates itself like any other app.
+The first makes your signing key. Keep a copy of it, because every update needs the same one. The APK lands in `android/dist/`. Upload it to your own AppYard, open the store in your phone's browser and install it; from then on it updates itself like any other app. Stay with one or the other: Android won't update an app with a version signed by a different key.
 
-Android asks you to confirm the first install of each app, and Play Protect may add a prompt of its own.
+Android asks you to confirm the first install of each app, and Play Protect may add a prompt of its own. Install several at once and they take turns.
 
 ## Publish from an agent
 
