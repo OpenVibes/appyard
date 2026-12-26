@@ -6,7 +6,7 @@ from typing import Any
 
 from fastapi import Request
 
-from .db import Forbidden, Unauthorized
+from .db import Actor, Forbidden, Unauthorized
 
 COOKIE = "ays"
 
@@ -51,3 +51,11 @@ def require_admin(request: Request) -> dict[str, Any]:
 
 def is_admin(user: dict[str, Any]) -> bool:
     return user["role"] in ("owner", "admin")
+
+
+def request_actor(request: Request) -> Actor:
+    """Actor for the authenticated REST caller."""
+    user, token = request.state.user, request.state.token
+    if token["kind"] == "key":
+        return Actor("agent", token.get("name") or "API key", "api")
+    return Actor("me", user.get("name") or user["email"].split("@")[0], "web")

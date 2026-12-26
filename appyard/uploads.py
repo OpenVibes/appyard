@@ -17,8 +17,8 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
 from .apk import BadApk
-from .db import Conflict, Gone, Invalid, NotFound, TooLarge
-from .deps import is_admin, require_admin
+from .db import Actor, Conflict, Gone, Invalid, NotFound, TooLarge
+from .deps import is_admin, request_actor, require_admin
 from .store import CHANNELS, Store
 
 router = APIRouter()
@@ -60,8 +60,8 @@ def purge(store: Store) -> None:
         store.db.x("DELETE FROM uploads WHERE id=?", (row["id"],))
 
 
-def finish(store: Store, user: dict[str, Any], upload_id: str, *, via: str, notes: str = "", channel: str = "stable",
-           force_signer: bool = False) -> dict[str, Any]:
+def finish(store: Store, user: dict[str, Any], upload_id: str, *, via: Actor | str, notes: str = "",
+           channel: str = "stable", force_signer: bool = False) -> dict[str, Any]:
     row = store.db.one("SELECT * FROM uploads WHERE id=?", (upload_id,))
     if not row or (row["user_id"] != user["id"] and not is_admin(user)):
         raise NotFound("No such upload.")
@@ -204,8 +204,7 @@ def inspect_upload(upload_id: str, request: Request, user: dict = Depends(requir
 
 @router.post("/api/v1/uploads/{upload_id}/finish", status_code=201)
 def finish_upload(upload_id: str, body: FinishIn, request: Request, user: dict = Depends(require_admin)) -> dict:
-    via = "api" if request.state.token["kind"] == "key" else "web"
-    return finish(request.app.state.store, user, upload_id, via=via, notes=body.notes, channel=body.channel,
-                  force_signer=body.force_signer)
+    return finish(request.app.state.store, user, upload_id, via=request_actor(request), notes=body.notes,
+                  channel=body.channel, force_signer=body.force_signer)
 
 

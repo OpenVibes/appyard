@@ -19,6 +19,7 @@ from .db import DB, AppYardError
 from .guard import Guard
 from .links import LinkSigner
 from .mcp_tools import create_mcp
+from .notify import Notifier
 from .routes_auth import router as auth_router
 from .routes_store import router as store_router
 from .store import Store
@@ -38,15 +39,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         a.state.store.purge_trash()
         recover_uploads(a.state.store)
         threading.Thread(target=a.state.store.fill_permissions, daemon=True).start()
-        async with a.state.mcp.session_manager.run():
-            yield
+        a.state.notifier.start()
+        try:
+            async with a.state.mcp.session_manager.run():
+                yield
+        finally:
+            a.state.notifier.stop()
 
     app = FastAPI(title="AppYard", version=__version__, docs_url="/api/docs", redoc_url=None,
                   openapi_url="/api/openapi.json", lifespan=lifespan)
+    notifier = Notifier("appyard", db.path, settings.notify_url, settings.notify_key, tz=settings.tz)
     app.state.settings = settings
     app.state.db = db
+    app.state.notifier = notifier
     app.state.auth = Auth(db, settings.registration, settings.session_days)
-    app.state.store = Store(db, settings.data, settings.max_apk_mb)
+    app.state.store = Store(db, settings.data, settings.max_apk_mb, tz=settings.tz, notifier=notifier)
     app.state.links = LinkSigner(db)
     app.include_router(auth_router)
     app.include_router(store_router)

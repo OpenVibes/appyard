@@ -7,8 +7,11 @@ import sqlite3
 import threading
 import time
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any, Callable, Iterator
+
+from .notify import init_outbox
 
 SCHEMA_VERSION = 2
 
@@ -142,7 +145,33 @@ ADDED = (
     ("apps", "banner_sha", "TEXT"),
     ("apps", "featured", "INTEGER NOT NULL DEFAULT 0"),
     ("versions", "permissions", "TEXT"),
+    ("versions", "updated", "REAL"),
+    ("activity", "actor_type", "TEXT"),
+    ("activity", "actor_name", "TEXT"),
+    ("activity", "kind", "TEXT"),
+    ("activity", "object", "TEXT"),
+    ("activity", "title", "TEXT"),
+    ("activity", "summary", "TEXT"),
+    ("activity", "quiet", "INTEGER"),
+    ("activity", "vis", "TEXT"),
 )
+
+
+@dataclass(frozen=True)
+class Actor:
+    """Who made a change: type (`me`, `agent`, `app`), name, and via (`web`, `phone`, `api`, `mcp`, `system`)."""
+
+    type: str
+    name: str
+    via: str
+
+
+SYSTEM = Actor("app", "AppYard", "system")
+
+
+def marks(n: int) -> str:
+    """`?,?,?` for an IN clause of n values (at least one, so `IN ()` never happens)."""
+    return ",".join("?" * max(1, n))
 
 
 class AppYardError(Exception):
@@ -214,6 +243,7 @@ class DB:
         for table, column, ddl in ADDED:
             if column not in {r[1] for r in c.execute(f"PRAGMA table_info({table})")}:
                 c.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
+        init_outbox(c)
         c.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('schema', ?)", (str(SCHEMA_VERSION),))
         c.commit()
         c.close()
@@ -226,8 +256,22 @@ class DB:
             c.execute("PRAGMA foreign_keys=ON")
             c.execute("PRAGMA synchronous=NORMAL")
             c.execute("PRAGMA busy_timeout=30000")
-            self._local.c = c
+            self._local.c, self._local.after = c, []
         return c
+
+    def after(self, fn: Callable[[], Any]) -> None:
+        """Run `fn` once the open transaction commits (never on rollback); at once if none is open."""
+        if self.conn().in_transaction:
+            self._local.after.append(fn)
+        else:
+            fn()
+
+    def close(self) -> None:
+        c = getattr(self._local, "c", None)
+        if c is not None:
+            c.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            c.close()
+            self._local.c = None
 
     def q(self, sql: str, args: tuple | list | dict = ()) -> list[dict[str, Any]]:
         return [dict(r) for r in self.conn().execute(sql, args).fetchall()]
@@ -254,8 +298,12 @@ class DB:
             yield c
             c.execute("COMMIT")
         except BaseException:
+            self._local.after = []
             c.execute("ROLLBACK")
             raise
+        done, self._local.after = self._local.after, []
+        for fn in done:
+            fn()
 
     def get_meta(self, key: str, default: str | None = None) -> str | None:
         return self.val("SELECT value FROM meta WHERE key=?", (key,), default)

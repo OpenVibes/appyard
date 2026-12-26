@@ -79,6 +79,9 @@ Every setting is optional. Copy `server/.env.example` to `server/.env` to change
 | `APPYARD_REGISTRATION` | `closed` | `open` lets anyone who can reach the server make an account |
 | `APPYARD_MAX_APK_MB` | `300` | Largest APK accepted |
 | `APPYARD_PUBLIC_URL` | the request's | Address put into upload links for agents |
+| `APPYARD_TZ` | `UTC` | Time zone for `today`, `yesterday` and `changes` offsets |
+| `NOTIFY_URL` | empty | Optional Pingdesk base URL for change alerts |
+| `NOTIFY_KEY` | empty | Optional Pingdesk API key (`post` scope); off when empty |
 
 ## The phone app
 
@@ -107,6 +110,8 @@ claude mcp add --scope user --transport http appyard http://<server>:8860/mcp --
 ```
 
 Then say "publish this build to AppYard". The agent asks for a one-time upload link, sends the APK with `curl`, writes the release notes and can fill in the listing, banner and screenshots. A public `https` link, such as a GitHub release, works too.
+
+To see what happened in a time range, call `changes` (or `GET /api/v1/changes`) with words such as `yesterday` or `last 7 days`; `list_apps`, `list_versions` and `list_downloads` also accept `from` and `to` (and `by` on apps and versions), accounts see only apps they are allowed to see, phone installs are recorded as quiet lines, and removed apps or versions stay in `changes` for 30 days (see [docs/CHANGES.md](docs/CHANGES.md)). With `NOTIFY_URL` and `NOTIFY_KEY` set, AppYard posts `info` alerts to Pingdesk: `appyard.version.created`, `appyard.version.updated`, `appyard.version.hidden`, `appyard.version.restored`, `appyard.version.deleted`, `appyard.app.updated`, `appyard.app.deleted`, `appyard.app.restored`. None require an agent.
 
 ## Security
 

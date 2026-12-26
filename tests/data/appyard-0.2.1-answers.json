@@ -1,0 +1,953 @@
+{
+  "now": 1796169600.0,
+  "rest": {
+    "/apps": [
+      {
+        "package": "com.example.alpha",
+        "label": "Alpha Notes",
+        "summary": "Fast notes",
+        "description": "",
+        "icon_sha": "b37b74fbab10d20d6c8e7f5e",
+        "signer": "584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41",
+        "visibility": "everyone",
+        "repo_url": "",
+        "site_url": "",
+        "created": 1795860000.0,
+        "updated": 1796115600.0,
+        "developer": "",
+        "category": "Productivity",
+        "banner_sha": null,
+        "featured": false,
+        "accent": "#E5398A",
+        "rating": {
+          "avg": 5.0,
+          "count": 1
+        },
+        "downloads": 1,
+        "latest": {
+          "id": "ca20c40240f8b466",
+          "package": "com.example.alpha",
+          "code": 2,
+          "name": "2.0",
+          "min_sdk": 26,
+          "target_sdk": 35,
+          "size": 12774,
+          "sha256": "9157eb64318cc125d50ce2ce9505f57129708065e5d1677b6b218cd1e55f05b7",
+          "signer": "584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41",
+          "notes": "Dark theme",
+          "channel": "stable",
+          "state": "live",
+          "via": "mcp",
+          "created": 1795960800.0,
+          "permissions": []
+        },
+        "latest_beta": null,
+        "shots": [],
+        "trend": 1.785
+      },
+      {
+        "package": "com.example.beta",
+        "label": "Beta Radio",
+        "summary": "Internal tool",
+        "description": "",
+        "icon_sha": "0121ebf99c71498b5d5dddea",
+        "signer": "584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41",
+        "visibility": "admins",
+        "repo_url": "",
+        "site_url": "",
+        "created": 1795950000.0,
+        "updated": 1796040000.0,
+        "developer": "",
+        "category": "",
+        "banner_sha": null,
+        "featured": false,
+        "accent": "#14A096",
+        "rating": {
+          "avg": null,
+          "count": 0
+        },
+        "downloads": 0,
+        "latest": {
+          "id": "9f7a1364b7b3a3c2",
+          "package": "com.example.beta",
+          "code": 1,
+          "name": "1.0",
+          "min_sdk": 26,
+          "target_sdk": 35,
+          "size": 8612,
+          "sha256": "cb2085b597767ca09ff909ee1ccf8b94da57b893670034de7e10b10ef33dd9e2",
+          "signer": "584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41",
+          "notes": "Internal build",
+          "channel": "stable",
+          "state": "live",
+          "via": "web",
+          "created": 1795950000.0,
+          "permissions": []
+        },
+        "latest_beta": null,
+        "shots": [],
+        "trend": 1.043
+      },
+      {
+        "package": "com.example.gamma",
+        "label": "Gamma Clock",
+        "summary": "",
+        "description": "",
+        "icon_sha": "2471d8868b951dd8109a7c6c",
+        "signer": "584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41",
+        "visibility": "chosen",
+        "repo_url": "",
+        "site_url": "",
+        "created": 1796047200.0,
+        "updated": 1796047500.0,
+        "developer": "",
+        "category": "",
+        "banner_sha": null,
+        "featured": false,
+        "accent": "#F9C815",
+        "rating": {
+          "avg": null,
+          "count": 0
+        },
+        "downloads": 0,
+        "latest": null,
+        "latest_beta": {
+          "id": "b6e9f6c9319c1f15",
+          "package": "com.example.gamma",
+          "code": 1,
+          "name": "1.0",
+          "min_sdk": 26,
+          "target_sdk": 35,
+          "size": 12913,
+          "sha256": "af7d51428168c1b0a04a5cd11f707385db6892003686dd642a090d79ae74b9f6",
+          "signer": "584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41",
+          "notes": "Beta test",
+          "channel": "beta",
+          "state": "live",
+          "via": "api",
+          "created": 1796047200.0,
+          "permissions": []
+        },
+        "shots": [],
+        "trend": 1.225
+      }
+    ],
+    "/apps/com.example.alpha": {
+      "package": "com.example.alpha",
+      "label": "Alpha Notes",
+      "summary": "Fast notes",
+      "description": "",
+      "icon_sha": "b37b74fbab10d20d6c8e7f5e",
+      "signer": "584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41",
+      "visibility": "everyone",
+      "repo_url": "",
+      "site_url": "",
+      "created": 1795860000.0,
+      "updated": 1796115600.0,
+      "developer": "",
+      "category": "Productivity",
+      "banner_sha": null,
+      "featured": false,
+      "accent": "#E5398A",
+      "rating": {
+        "avg": 5.0,
+        "count": 1
+      },
+      "downloads": 1,
+      "latest": {
+        "id": "ca20c40240f8b466",
+        "package": "com.example.alpha",
+        "code": 2,
+        "name": "2.0",
+        "min_sdk": 26,
+        "target_sdk": 35,
+        "size": 12774,
+        "sha256": "9157eb64318cc125d50ce2ce9505f57129708065e5d1677b6b218cd1e55f05b7",
+        "signer": "584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41",
+        "notes": "Dark theme",
+        "channel": "stable",
+        "state": "live",
+        "via": "mcp",
+        "created": 1795960800.0,
+        "permissions": []
+      },
+      "latest_beta": null,
+      "shots": [],
+      "trend": 1.785,
+      "access": []
+    },
+    "/apps/com.example.alpha/versions": [
+      {
+        "id": "ca20c40240f8b466",
+        "package": "com.example.alpha",
+        "code": 2,
+        "name": "2.0",
+        "min_sdk": 26,
+        "target_sdk": 35,
+        "size": 12774,
+        "sha256": "9157eb64318cc125d50ce2ce9505f57129708065e5d1677b6b218cd1e55f05b7",
+        "signer": "584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41",
+        "notes": "Dark theme",
+        "channel": "stable",
+        "state": "live",
+        "via": "mcp",
+        "created": 1795960800.0,
+        "permissions": []
+      },
+      {
+        "id": "0d6f65977fac8d82",
+        "package": "com.example.alpha",
+        "code": 1,
+        "name": "1.0",
+        "min_sdk": 26,
+        "target_sdk": 35,
+        "size": 12774,
+        "sha256": "4fbaf100dca93569c36c8747cbf31e21f8c7c49dd27993f9c6b6a90b578054d1",
+        "signer": "584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41",
+        "notes": "First release",
+        "channel": "stable",
+        "state": "yanked",
+        "via": "web",
+        "created": 1795860000.0,
+        "permissions": []
+      }
+    ],
+    "/apps/com.example.alpha/reviews": {
+      "avg": 5.0,
+      "count": 1,
+      "bars": {
+        "5": 1,
+        "4": 0,
+        "3": 0,
+        "2": 0,
+        "1": 0
+      },
+      "reviews": [
+        {
+          "name": "Kim",
+          "stars": 5,
+          "text": "Great app",
+          "updated": 1796032800.0,
+          "mine": false
+        }
+      ],
+      "mine": null
+    },
+    "/apps/com.example.beta": {
+      "package": "com.example.beta",
+      "label": "Beta Radio",
+      "summary": "Internal tool",
+      "description": "",
+      "icon_sha": "0121ebf99c71498b5d5dddea",
+      "signer": "584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41",
+      "visibility": "admins",
+      "repo_url": "",
+      "site_url": "",
+      "created": 1795950000.0,
+      "updated": 1796040000.0,
+      "developer": "",
+      "category": "",
+      "banner_sha": null,
+      "featured": false,
+      "accent": "#14A096",
+      "rating": {
+        "avg": null,
+        "count": 0
+      },
+      "downloads": 0,
+      "latest": {
+        "id": "9f7a1364b7b3a3c2",
+        "package": "com.example.beta",
+        "code": 1,
+        "name": "1.0",
+        "min_sdk": 26,
+        "target_sdk": 35,
+        "size": 8612,
+        "sha256": "cb2085b597767ca09ff909ee1ccf8b94da57b893670034de7e10b10ef33dd9e2",
+        "signer": "584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41",
+        "notes": "Internal build",
+        "channel": "stable",
+        "state": "live",
+        "via": "web",
+        "created": 1795950000.0,
+        "permissions": []
+      },
+      "latest_beta": null,
+      "shots": [],
+      "trend": 1.043,
+      "access": []
+    },
+    "/apps/com.example.gamma": {
+      "package": "com.example.gamma",
+      "label": "Gamma Clock",
+      "summary": "",
+      "description": "",
+      "icon_sha": "2471d8868b951dd8109a7c6c",
+      "signer": "584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41",
+      "visibility": "chosen",
+      "repo_url": "",
+      "site_url": "",
+      "created": 1796047200.0,
+      "updated": 1796047500.0,
+      "developer": "",
+      "category": "",
+      "banner_sha": null,
+      "featured": false,
+      "accent": "#F9C815",
+      "rating": {
+        "avg": null,
+        "count": 0
+      },
+      "downloads": 0,
+      "latest": null,
+      "latest_beta": {
+        "id": "b6e9f6c9319c1f15",
+        "package": "com.example.gamma",
+        "code": 1,
+        "name": "1.0",
+        "min_sdk": 26,
+        "target_sdk": 35,
+        "size": 12913,
+        "sha256": "af7d51428168c1b0a04a5cd11f707385db6892003686dd642a090d79ae74b9f6",
+        "signer": "584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41",
+        "notes": "Beta test",
+        "channel": "beta",
+        "state": "live",
+        "via": "api",
+        "created": 1796047200.0,
+        "permissions": []
+      },
+      "shots": [],
+      "trend": 1.225,
+      "access": [
+        "752afa7e0588"
+      ]
+    },
+    "/activity": [
+      {
+        "id": "c79ca14eb49c940a",
+        "at": 1796117400.0,
+        "user_id": "c9f21d701e27",
+        "via": "web",
+        "action": "version.delete",
+        "target": "com.example.alpha",
+        "detail": "3.0 (3)",
+        "undone": null,
+        "email": "sam@example.com",
+        "user_name": "Sam",
+        "can_undo": true
+      },
+      {
+        "id": "97839d7a5b2e4c25",
+        "at": 1796115600.0,
+        "user_id": "c9f21d701e27",
+        "via": "web",
+        "action": "version.publish",
+        "target": "com.example.alpha",
+        "detail": "3.0 (3)",
+        "undone": null,
+        "email": "sam@example.com",
+        "user_name": "Sam",
+        "can_undo": false
+      },
+      {
+        "id": "176b11ffdb9f05d4",
+        "at": 1796112000.0,
+        "user_id": "c9f21d701e27",
+        "via": "web",
+        "action": "version.yank",
+        "target": "com.example.alpha",
+        "detail": "1",
+        "undone": null,
+        "email": "sam@example.com",
+        "user_name": "Sam",
+        "can_undo": false
+      },
+      {
+        "id": "847b7497db2d7f3a",
+        "at": 1796047500.0,
+        "user_id": "c9f21d701e27",
+        "via": "web",
+        "action": "access.set",
+        "target": "com.example.gamma",
+        "detail": "chosen",
+        "undone": null,
+        "email": "sam@example.com",
+        "user_name": "Sam",
+        "can_undo": false
+      },
+      {
+        "id": "52f27bfb9a00d566",
+        "at": 1796047200.0,
+        "user_id": "c9f21d701e27",
+        "via": "api",
+        "action": "version.publish",
+        "target": "com.example.gamma",
+        "detail": "1.0 (1)",
+        "undone": null,
+        "email": "sam@example.com",
+        "user_name": "Sam",
+        "can_undo": false
+      },
+      {
+        "id": "5bbe4cd9b2cc813a",
+        "at": 1796040000.0,
+        "user_id": "c9f21d701e27",
+        "via": "web",
+        "action": "listing.edit",
+        "target": "com.example.beta",
+        "detail": "",
+        "undone": null,
+        "email": "sam@example.com",
+        "user_name": "Sam",
+        "can_undo": false
+      },
+      {
+        "id": "f67e3752c4ea285c",
+        "at": 1795964400.0,
+        "user_id": "c9f21d701e27",
+        "via": "web",
+        "action": "listing.edit",
+        "target": "com.example.alpha",
+        "detail": "",
+        "undone": null,
+        "email": "sam@example.com",
+        "user_name": "Sam",
+        "can_undo": false
+      },
+      {
+        "id": "1313e98536b07acc",
+        "at": 1795960800.0,
+        "user_id": "c9f21d701e27",
+        "via": "mcp",
+        "action": "version.publish",
+        "target": "com.example.alpha",
+        "detail": "2.0 (2)",
+        "undone": null,
+        "email": "sam@example.com",
+        "user_name": "Sam",
+        "can_undo": false
+      },
+      {
+        "id": "fa5348d38783509e",
+        "at": 1795950300.0,
+        "user_id": "c9f21d701e27",
+        "via": "web",
+        "action": "access.set",
+        "target": "com.example.beta",
+        "detail": "admins",
+        "undone": null,
+        "email": "sam@example.com",
+        "user_name": "Sam",
+        "can_undo": false
+      },
+      {
+        "id": "d75e2ea2ccf404c4",
+        "at": 1795950000.0,
+        "user_id": "c9f21d701e27",
+        "via": "web",
+        "action": "version.publish",
+        "target": "com.example.beta",
+        "detail": "1.0 (1)",
+        "undone": null,
+        "email": "sam@example.com",
+        "user_name": "Sam",
+        "can_undo": false
+      },
+      {
+        "id": "6bf434552565f17b",
+        "at": 1795860000.0,
+        "user_id": "c9f21d701e27",
+        "via": "web",
+        "action": "version.publish",
+        "target": "com.example.alpha",
+        "detail": "1.0 (1)",
+        "undone": null,
+        "email": "sam@example.com",
+        "user_name": "Sam",
+        "can_undo": false
+      }
+    ]
+  },
+  "kim": {
+    "/apps": [
+      {
+        "package": "com.example.alpha",
+        "label": "Alpha Notes",
+        "summary": "Fast notes",
+        "description": "",
+        "icon_sha": "b37b74fbab10d20d6c8e7f5e",
+        "signer": "584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41",
+        "visibility": "everyone",
+        "repo_url": "",
+        "site_url": "",
+        "created": 1795860000.0,
+        "updated": 1796115600.0,
+        "developer": "",
+        "category": "Productivity",
+        "banner_sha": null,
+        "featured": false,
+        "accent": "#E5398A",
+        "rating": {
+          "avg": 5.0,
+          "count": 1
+        },
+        "downloads": 1,
+        "latest": {
+          "id": "ca20c40240f8b466",
+          "package": "com.example.alpha",
+          "code": 2,
+          "name": "2.0",
+          "min_sdk": 26,
+          "target_sdk": 35,
+          "size": 12774,
+          "sha256": "9157eb64318cc125d50ce2ce9505f57129708065e5d1677b6b218cd1e55f05b7",
+          "signer": "584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41",
+          "notes": "Dark theme",
+          "channel": "stable",
+          "state": "live",
+          "via": "mcp",
+          "created": 1795960800.0,
+          "permissions": []
+        },
+        "latest_beta": null,
+        "shots": [],
+        "trend": 1.785
+      },
+      {
+        "package": "com.example.gamma",
+        "label": "Gamma Clock",
+        "summary": "",
+        "description": "",
+        "icon_sha": "2471d8868b951dd8109a7c6c",
+        "signer": "584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41",
+        "visibility": "chosen",
+        "repo_url": "",
+        "site_url": "",
+        "created": 1796047200.0,
+        "updated": 1796047500.0,
+        "developer": "",
+        "category": "",
+        "banner_sha": null,
+        "featured": false,
+        "accent": "#F9C815",
+        "rating": {
+          "avg": null,
+          "count": 0
+        },
+        "downloads": 0,
+        "latest": null,
+        "latest_beta": {
+          "id": "b6e9f6c9319c1f15",
+          "package": "com.example.gamma",
+          "code": 1,
+          "name": "1.0",
+          "min_sdk": 26,
+          "target_sdk": 35,
+          "size": 12913,
+          "sha256": "af7d51428168c1b0a04a5cd11f707385db6892003686dd642a090d79ae74b9f6",
+          "signer": "584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41",
+          "notes": "Beta test",
+          "channel": "beta",
+          "state": "live",
+          "via": "api",
+          "created": 1796047200.0,
+          "permissions": []
+        },
+        "shots": [],
+        "trend": 1.225
+      }
+    ],
+    "/apps/com.example.alpha": {
+      "package": "com.example.alpha",
+      "label": "Alpha Notes",
+      "summary": "Fast notes",
+      "description": "",
+      "icon_sha": "b37b74fbab10d20d6c8e7f5e",
+      "signer": "584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41",
+      "visibility": "everyone",
+      "repo_url": "",
+      "site_url": "",
+      "created": 1795860000.0,
+      "updated": 1796115600.0,
+      "developer": "",
+      "category": "Productivity",
+      "banner_sha": null,
+      "featured": false,
+      "accent": "#E5398A",
+      "rating": {
+        "avg": 5.0,
+        "count": 1
+      },
+      "downloads": 1,
+      "latest": {
+        "id": "ca20c40240f8b466",
+        "package": "com.example.alpha",
+        "code": 2,
+        "name": "2.0",
+        "min_sdk": 26,
+        "target_sdk": 35,
+        "size": 12774,
+        "sha256": "9157eb64318cc125d50ce2ce9505f57129708065e5d1677b6b218cd1e55f05b7",
+        "signer": "584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41",
+        "notes": "Dark theme",
+        "channel": "stable",
+        "state": "live",
+        "via": "mcp",
+        "created": 1795960800.0,
+        "permissions": []
+      },
+      "latest_beta": null,
+      "shots": [],
+      "trend": 1.785
+    },
+    "/apps/com.example.alpha/versions": [
+      {
+        "id": "ca20c40240f8b466",
+        "package": "com.example.alpha",
+        "code": 2,
+        "name": "2.0",
+        "min_sdk": 26,
+        "target_sdk": 35,
+        "size": 12774,
+        "sha256": "9157eb64318cc125d50ce2ce9505f57129708065e5d1677b6b218cd1e55f05b7",
+        "signer": "584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41",
+        "notes": "Dark theme",
+        "channel": "stable",
+        "state": "live",
+        "via": "mcp",
+        "created": 1795960800.0,
+        "permissions": []
+      },
+      {
+        "id": "0d6f65977fac8d82",
+        "package": "com.example.alpha",
+        "code": 1,
+        "name": "1.0",
+        "min_sdk": 26,
+        "target_sdk": 35,
+        "size": 12774,
+        "sha256": "4fbaf100dca93569c36c8747cbf31e21f8c7c49dd27993f9c6b6a90b578054d1",
+        "signer": "584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41",
+        "notes": "First release",
+        "channel": "stable",
+        "state": "yanked",
+        "via": "web",
+        "created": 1795860000.0,
+        "permissions": []
+      }
+    ],
+    "/apps/com.example.gamma": {
+      "package": "com.example.gamma",
+      "label": "Gamma Clock",
+      "summary": "",
+      "description": "",
+      "icon_sha": "2471d8868b951dd8109a7c6c",
+      "signer": "584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41",
+      "visibility": "chosen",
+      "repo_url": "",
+      "site_url": "",
+      "created": 1796047200.0,
+      "updated": 1796047500.0,
+      "developer": "",
+      "category": "",
+      "banner_sha": null,
+      "featured": false,
+      "accent": "#F9C815",
+      "rating": {
+        "avg": null,
+        "count": 0
+      },
+      "downloads": 0,
+      "latest": null,
+      "latest_beta": {
+        "id": "b6e9f6c9319c1f15",
+        "package": "com.example.gamma",
+        "code": 1,
+        "name": "1.0",
+        "min_sdk": 26,
+        "target_sdk": 35,
+        "size": 12913,
+        "sha256": "af7d51428168c1b0a04a5cd11f707385db6892003686dd642a090d79ae74b9f6",
+        "signer": "584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41",
+        "notes": "Beta test",
+        "channel": "beta",
+        "state": "live",
+        "via": "api",
+        "created": 1796047200.0,
+        "permissions": []
+      },
+      "shots": [],
+      "trend": 1.225
+    }
+  },
+  "ben": {
+    "/apps": [
+      {
+        "package": "com.example.alpha",
+        "label": "Alpha Notes",
+        "summary": "Fast notes",
+        "description": "",
+        "icon_sha": "b37b74fbab10d20d6c8e7f5e",
+        "signer": "584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41",
+        "visibility": "everyone",
+        "repo_url": "",
+        "site_url": "",
+        "created": 1795860000.0,
+        "updated": 1796115600.0,
+        "developer": "",
+        "category": "Productivity",
+        "banner_sha": null,
+        "featured": false,
+        "accent": "#E5398A",
+        "rating": {
+          "avg": 5.0,
+          "count": 1
+        },
+        "downloads": 1,
+        "latest": {
+          "id": "ca20c40240f8b466",
+          "package": "com.example.alpha",
+          "code": 2,
+          "name": "2.0",
+          "min_sdk": 26,
+          "target_sdk": 35,
+          "size": 12774,
+          "sha256": "9157eb64318cc125d50ce2ce9505f57129708065e5d1677b6b218cd1e55f05b7",
+          "signer": "584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41",
+          "notes": "Dark theme",
+          "channel": "stable",
+          "state": "live",
+          "via": "mcp",
+          "created": 1795960800.0,
+          "permissions": []
+        },
+        "latest_beta": null,
+        "shots": [],
+        "trend": 1.785
+      }
+    ],
+    "/apps/com.example.alpha": {
+      "package": "com.example.alpha",
+      "label": "Alpha Notes",
+      "summary": "Fast notes",
+      "description": "",
+      "icon_sha": "b37b74fbab10d20d6c8e7f5e",
+      "signer": "584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41",
+      "visibility": "everyone",
+      "repo_url": "",
+      "site_url": "",
+      "created": 1795860000.0,
+      "updated": 1796115600.0,
+      "developer": "",
+      "category": "Productivity",
+      "banner_sha": null,
+      "featured": false,
+      "accent": "#E5398A",
+      "rating": {
+        "avg": 5.0,
+        "count": 1
+      },
+      "downloads": 1,
+      "latest": {
+        "id": "ca20c40240f8b466",
+        "package": "com.example.alpha",
+        "code": 2,
+        "name": "2.0",
+        "min_sdk": 26,
+        "target_sdk": 35,
+        "size": 12774,
+        "sha256": "9157eb64318cc125d50ce2ce9505f57129708065e5d1677b6b218cd1e55f05b7",
+        "signer": "584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41",
+        "notes": "Dark theme",
+        "channel": "stable",
+        "state": "live",
+        "via": "mcp",
+        "created": 1795960800.0,
+        "permissions": []
+      },
+      "latest_beta": null,
+      "shots": [],
+      "trend": 1.785
+    }
+  },
+  "mcp_sam": [
+    [
+      "list_apps",
+      {},
+      "- **Alpha Notes** `com.example.alpha`: 2.0 (versionCode 2), 0.0 MB, published 2026-11-29 19:30 (Fast notes)\n- **Beta Radio** `com.example.beta`: 1.0 (versionCode 1), 0.0 MB, published 2026-11-29 16:30 (Internal tool)\n- **Gamma Clock** `com.example.gamma`: no live version"
+    ],
+    [
+      "get_app",
+      {
+        "package": "com.example.alpha"
+      },
+      "# Alpha Notes\n- package: `com.example.alpha`\n- summary: Fast notes\n- developer: (none)\n- category: Productivity\n- banner: none yet, 0 screenshots\n- downloads: 1, rating: 5.0\n- visibility: everyone\n- signing key (SHA-256): `584d4ead2cc0b5c988f456b926dee914d40c352916123f37049acd47354d0e41`\n- latest: 2.0 (versionCode 2), 0.0 MB, published 2026-11-29 19:30\n- beta: none\n\n"
+    ],
+    [
+      "list_versions",
+      {
+        "package": "com.example.alpha"
+      },
+      "## 2.0 (versionCode 2), 0.0 MB, published 2026-11-29 19:30\nDark theme\n\n## 1.0 (versionCode 1, yanked), 0.0 MB, published 2026-11-28 15:30\nFirst release"
+    ],
+    [
+      "recent_activity",
+      {
+        "limit": 20
+      },
+      "- 2026-12-01 15:00 version.delete com.example.alpha 3.0 (3) (Sam via web)\n- 2026-12-01 14:30 version.publish com.example.alpha 3.0 (3) (Sam via web)\n- 2026-12-01 13:30 version.yank com.example.alpha 1 (Sam via web)\n- 2026-11-30 19:35 access.set com.example.gamma chosen (Sam via web)\n- 2026-11-30 19:30 version.publish com.example.gamma 1.0 (1) (Sam via api)\n- 2026-11-30 17:30 listing.edit com.example.beta  (Sam via web)\n- 2026-11-29 20:30 listing.edit com.example.alpha  (Sam via web)\n- 2026-11-29 19:30 version.publish com.example.alpha 2.0 (2) (Sam via mcp)\n- 2026-11-29 16:35 access.set com.example.beta admins (Sam via web)\n- 2026-11-29 16:30 version.publish com.example.beta 1.0 (1) (Sam via web)\n- 2026-11-28 15:30 version.publish com.example.alpha 1.0 (1) (Sam via web)"
+    ]
+  ],
+  "mcp_kim": [
+    [
+      "list_apps",
+      {},
+      "- **Alpha Notes** `com.example.alpha`: 2.0 (versionCode 2), 0.0 MB, published 2026-11-29 19:30 (Fast notes)\n- **Gamma Clock** `com.example.gamma`: no live version"
+    ]
+  ],
+  "tools": {
+    "read": {
+      "list_apps": [],
+      "get_app": [
+        "package"
+      ],
+      "list_versions": [
+        "package"
+      ],
+      "start_upload": [
+        "filename",
+        "size"
+      ],
+      "finish_upload": [
+        "channel",
+        "force_signer",
+        "release_notes",
+        "upload_id"
+      ],
+      "publish_from_url": [
+        "channel",
+        "release_notes",
+        "url"
+      ],
+      "update_listing": [
+        "category",
+        "description",
+        "developer",
+        "featured",
+        "label",
+        "package",
+        "repo_url",
+        "site_url",
+        "summary",
+        "visibility"
+      ],
+      "set_icon": [
+        "image_base64",
+        "package",
+        "svg"
+      ],
+      "set_banner": [
+        "image_base64",
+        "package",
+        "svg"
+      ],
+      "add_screenshot": [
+        "image_base64",
+        "package"
+      ],
+      "remove_screenshot": [
+        "package",
+        "sha"
+      ],
+      "set_release_notes": [
+        "code",
+        "notes",
+        "package"
+      ],
+      "yank_version": [
+        "code",
+        "package",
+        "yanked"
+      ],
+      "delete_version": [
+        "code",
+        "package"
+      ],
+      "recent_activity": [
+        "limit"
+      ]
+    },
+    "full": {
+      "list_apps": [],
+      "get_app": [
+        "package"
+      ],
+      "list_versions": [
+        "package"
+      ],
+      "start_upload": [
+        "filename",
+        "size"
+      ],
+      "finish_upload": [
+        "channel",
+        "force_signer",
+        "release_notes",
+        "upload_id"
+      ],
+      "publish_from_url": [
+        "channel",
+        "release_notes",
+        "url"
+      ],
+      "update_listing": [
+        "category",
+        "description",
+        "developer",
+        "featured",
+        "label",
+        "package",
+        "repo_url",
+        "site_url",
+        "summary",
+        "visibility"
+      ],
+      "set_icon": [
+        "image_base64",
+        "package",
+        "svg"
+      ],
+      "set_banner": [
+        "image_base64",
+        "package",
+        "svg"
+      ],
+      "add_screenshot": [
+        "image_base64",
+        "package"
+      ],
+      "remove_screenshot": [
+        "package",
+        "sha"
+      ],
+      "set_release_notes": [
+        "code",
+        "notes",
+        "package"
+      ],
+      "yank_version": [
+        "code",
+        "package",
+        "yanked"
+      ],
+      "delete_version": [
+        "code",
+        "package"
+      ],
+      "recent_activity": [
+        "limit"
+      ]
+    }
+  }
+}

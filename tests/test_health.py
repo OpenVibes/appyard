@@ -1,7 +1,7 @@
 def test_health(client):
     r = client.get("/api/v1/health")
     assert r.status_code == 200
-    assert r.json() == {"status": "ok", "app": "appyard", "version": "0.1.0"}
+    assert r.json() == {"status": "ok", "app": "appyard", "version": "0.2.2"}
 
 
 def test_landing_page(client):

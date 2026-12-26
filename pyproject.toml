@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "appyard"
-version = "0.1.0"
+version = "0.2.2"
 description = "A private app store for your own Android apps: every version, installs and updates from your phone, publishing over MCP."
 readme = "README.md"
 license = { text = "MIT" }
