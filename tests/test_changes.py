@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import re
 import shutil
 import sqlite3
@@ -34,7 +35,7 @@ from .test_api import ALPHA, member, upload
 BETA = "com.example.beta"
 GAMMA = "com.example.gamma"
 DATA = Path(__file__).parent / "data"
-OLD_CODE = Path(__file__).resolve().parents[2] / "_old" / "appyard"
+OLD_CODE = Path(os.environ.get("OLD_CODE", "/no/old/code"))          # a checkout of the release before `changes`, to run its real code too
 API = "/api/v1"
 DAY = 86400
 NEW_FIELDS = {"created_at", "updated_at"}
@@ -149,7 +150,7 @@ def test_every_old_answer_is_still_there(old: Old, was: dict[str, Any]) -> None:
 
 
 def test_old_db_migration_and_roundtrip(old: Old, tmp_path: Path) -> None:
-    before = sqlite3.connect(DATA / "appyard-0.2.1.db")
+    before = sqlite3.connect(f"file:{DATA / 'appyard-0.2.1.db'}?immutable=1", uri=True)
     after = sqlite3.connect(old.file)
     try:
         for _ in range(2):
