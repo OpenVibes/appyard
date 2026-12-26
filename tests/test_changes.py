@@ -97,12 +97,17 @@ class Old:
 
 
 @pytest.fixture
-def back_then(monkeypatch: pytest.MonkeyPatch, was: dict[str, Any]) -> None:
+def back_then(monkeypatch: pytest.MonkeyPatch, was: dict[str, Any]) -> Any:
     """Hold the clock at the moment 0.2.1's answers were recorded (passes even 45+ days later)."""
     saved = float(was["now"])
     real = time.time
     offset = real() - saved
     monkeypatch.setattr(time, "time", lambda: real() - offset)
+    monkeypatch.setenv("TZ", "Asia/Kolkata")                    # the old answers say local times
+    time.tzset()
+    yield
+    monkeypatch.undo()
+    time.tzset()
 
 
 @pytest.fixture
